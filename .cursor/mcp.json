@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "inkscape": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/jjjsood/inkscape-mcp-server.git",
+        "inkscape-mcp"
+      ],
+      "env": {
+        "INKSCAPE_MCP_WORKSPACE_ROOTS": "/Users/tianna/projects/lazy-cat",
+        "INKSCAPE_MCP_LIVE_ENABLED": "false",
+        "PATH": "/Applications/Inkscape.app/Contents/MacOS:/Users/tianna/.local/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    }
+  }
+}

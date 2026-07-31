@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="120" height="100">
+  <title>Black Lazy Fat Cat</title>
+  <ellipse cx="60" cy="58" rx="48" ry="34" fill="#1f2937"/>
+  <ellipse cx="60" cy="66" rx="36" ry="22" fill="#374151"/>
+  <path d="M 38 62 Q 44 68 50 62" stroke="#111827" stroke-width="2" fill="none" opacity="0.45"/>
+  <path d="M 70 62 Q 76 68 82 62" stroke="#111827" stroke-width="2" fill="none" opacity="0.45"/>
+  <ellipse cx="60" cy="34" rx="30" ry="26" fill="#1f2937"/>
+  <polygon points="28,30 34,10 42,28" fill="#111827"/>
+  <polygon points="88,30 94,10 102,28" fill="#111827"/>
+  <polygon points="32,28 34,16 38,28" fill="#374151"/>
+  <polygon points="92,28 94,16 98,28" fill="#374151"/>
+  <!-- golden sleepy slits -->
+  <path d="M 40 32 Q 46 36 52 32" stroke="#fbbf24" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M 68 32 Q 74 36 80 32" stroke="#fbbf24" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="38" cy="38" rx="6" ry="4" fill="#a78bfa" opacity="0.3"/>
+  <ellipse cx="82" cy="38" rx="6" ry="4" fill="#a78bfa" opacity="0.3"/>
+  <ellipse cx="60" cy="40" rx="4.5" ry="3.5" fill="#fb7185"/>
+  <path d="M 60 43 Q 54 48 48 46" stroke="#9ca3af" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M 60 43 Q 66 48 72 46" stroke="#9ca3af" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="28" cy="82" rx="12" ry="8" fill="#111827"/>
+  <ellipse cx="92" cy="82" rx="12" ry="8" fill="#111827"/>
+  <ellipse cx="28" cy="84" rx="8" ry="4" fill="#374151" opacity="0.6"/>
+  <ellipse cx="92" cy="84" rx="8" ry="4" fill="#374151" opacity="0.6"/>
+  <path d="M 102 58 Q 118 52 114 38" stroke="#111827" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <text x="86" y="14" font-family="Georgia, serif" font-size="16" fill="#a78bfa" opacity="0.9">z</text>
+  <text x="96" y="8" font-family="Georgia, serif" font-size="11" fill="#a78bfa" opacity="0.7">z</text>
+</svg>
