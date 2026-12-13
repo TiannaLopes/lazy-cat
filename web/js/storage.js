@@ -45,7 +45,11 @@
       if (!(k in extra)) return;
       const b = base[k];
       const e = extra[k];
-      if (b && typeof b === "object" && !Array.isArray(b)) base[k] = merge(b, e);
+      if (b && typeof b === "object" && !Array.isArray(b)) {
+        // Empty default objects are open-ended maps (e.g. achievements): copy as is.
+        if (Object.keys(b).length === 0) base[k] = e && typeof e === "object" && !Array.isArray(e) ? { ...e } : b;
+        else base[k] = merge(b, e);
+      }
       else if (Array.isArray(b)) base[k] = Array.isArray(e) ? e.slice() : b;
       else if (typeof e === typeof b) base[k] = e;
     });
