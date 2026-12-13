@@ -1,0 +1,153 @@
+# App Store submission guide
+
+Everything that could be done in the repo is done. This file is the hand-off: the steps only you can do, the text to paste into App Store Connect, and the checklist to run on a real iPhone before you submit.
+
+## 1. Steps only you can do
+
+### One-time setup
+
+1. **Join the Apple Developer Program** at https://developer.apple.com/programs/ (US$99 per year, the only real cost). Enrol as an individual unless you have a company; your legal name then shows as the seller.
+2. **Get a Mac with Xcode 27 or newer** (Capacitor 9 needs it; Apple requires apps uploaded to be built with Xcode 26 or later and the iOS 26 SDK). Install **Node.js 24 or newer** from https://nodejs.org.
+3. **Pick a bundle ID** you will keep forever, such as `com.<yourname>.lazyfatcat`. Put it in two places:
+   - `capacitor.config.json` → `"appId"`
+   - Xcode → App target → Signing & Capabilities → Bundle Identifier
+4. **Fill in your support email.** Replace `SUPPORT_EMAIL` in `docs/privacy-policy.html` and `docs/support.html`.
+5. **Host the privacy policy and support page** at public URLs. Easiest options:
+   - GitHub Pages: repo Settings → Pages → deploy from branch `main`, folder `/docs`. URLs become `https://<user>.github.io/lazy-cat/privacy-policy.html` and `.../support.html`. (Pages on a private repo needs a paid GitHub plan; otherwise make a tiny public repo just for these two files.)
+   - Or any free static host (Netlify, Cloudflare Pages).
+
+### Build and upload
+
+```bash
+git clone https://github.com/TiannaLopes/lazy-cat.git
+cd lazy-cat
+npm install
+npm run sync        # runs the pre-submission checks, then copies web/ into ios/
+npx cap open ios    # opens the project in Xcode
+```
+
+In Xcode:
+
+1. Select the **App** target → **Signing & Capabilities** → tick *Automatically manage signing* and choose your **Team**.
+2. Plug in your iPhone, pick it as the run destination, press **Run** (⌘R). Go through the device checklist in section 4.
+3. Set the destination to **Any iOS Device (arm64)**, then **Product → Archive**.
+4. In the Organizer window: **Distribute App → App Store Connect → Upload**.
+5. In App Store Connect → your app → **TestFlight**, add yourself as an internal tester and install the build from the TestFlight app. Play it for a few days.
+6. When happy: **App Store** tab → fill in section 2 → **Add for Review** → **Submit**.
+
+For each update: bump the version (Xcode → General → Version, and the `app-version` text in `web/index.html`; `npm run check` fails if they differ), raise Build by 1, `npm run sync`, archive, upload.
+
+## 2. App Store Connect: what to enter
+
+Create the app under **Apps → + → New App**: platform iOS, name below, primary language English (U.S.), your bundle ID, SKU `lazyfatcat001`, full access.
+
+| Field | Value |
+| --- | --- |
+| Name (30 max) | `Lazy Fat Cat: Desert Dash` (if taken, try `Lazy Fat Cat Dash`) |
+| Subtitle (30 max) | `Dodge napping cats, grab fish` |
+| Category | Games → primary **Arcade**, secondary **Casual** |
+| Price | Free (Pricing and Availability → Free, all countries) |
+| In-App Purchases | None |
+| Privacy Policy URL | your hosted `privacy-policy.html` |
+| Support URL | your hosted `support.html` |
+| Marketing URL | leave empty |
+| Copyright | `2026 <your legal name>` |
+| Version | 1.0.0 |
+
+**Promotional text** (170 max)
+
+> Skate down a sunny desert highway, dodge chonky cats napping in the road and snack on fish. Free to play, no ads, no tracking. How far can you roll?
+
+**Description**
+
+> The desert highway is full of very lazy, very round cats, and they are NOT moving. Hop on your skateboard and weave between them!
+>
+> • Tap left or right (or swipe) to change lanes
+> • Dodge napping cats, prickly cacti and rolling tumbleweeds
+> • Grab fish in a row to build your multiplier up to x5
+> • Last-second dodges earn near-miss bonuses
+> • Cardboard boxes protect you from one bonk; catnip pulls fish your way
+> • Unlock 8 cats just by playing: Midnight, Smokey, Snowball, Sir Chonkington and more
+> • Earn 11 trophies and chase your best and daily best scores
+> • Short tutorial, quick runs, perfect for a coffee break
+>
+> Free, with no ads, no in-app purchases, no accounts and no tracking. Works offline. Includes music and sound toggles, vibration, and a reduce-motion option.
+
+**Keywords** (100 max, comma separated, no spaces needed)
+
+```
+cat,cats,runner,arcade,endless,dodge,kitty,casual,skateboard,lane,fish,cute,offline,chonk,desert
+```
+
+**What's New** (for 1.0.0 you can leave it empty)
+
+### Screenshots
+
+Upload from `store/screenshots/`:
+
+- **iPhone with Dynamic Island, medium display** (required): `iphone-medium-1206x2622/` 1 to 5
+- **iPhone with Dynamic Island, large display**: `iphone-large-1320x2868/` 1 to 5
+
+Order: 1 menu, 2 gameplay, 3 power-ups, 4 cats, 5 trophies. They are real captures of the game. You can regenerate them with `node scripts/make-art.mjs` (see README). No iPad screenshots are needed because the app is iPhone-only.
+
+### App Privacy
+
+App Store Connect → App Privacy → Get Started:
+
+- *Do you or your third-party partners collect data from this app?* → **No, we do not collect data from this app.**
+- Result shown on the store: **Data Not Collected**.
+
+### Age rating
+
+Answer **None / No** to every question (violence, fear, gambling, contests, mature themes, medical, user-generated content, messaging, web access, in-app controls). Expected result: **4+**. The only "violence" is a cartoon bump with no injury; if you prefer to be cautious, *Cartoon or Fantasy Violence: Infrequent/Mild* still gives 4+ or 9+ depending on region.
+
+### Export compliance
+
+Already answered in the build: `ITSAppUsesNonExemptEncryption = NO` in Info.plist (the app uses no encryption), so App Store Connect won't ask.
+
+### App Review information
+
+- Sign-in required: **No**
+- Contact: your name, phone, email
+- Notes (paste):
+
+> Lazy Fat Cat: Desert Dash is a free, offline arcade game. No account, no ads, no in-app purchases and no network access. Tap Play: a short tutorial explains the controls (tap the left or right side of the screen to change lanes). Dodge the cats, collect fish. The pause button is in the top right; the game also pauses automatically when sent to the background. Cats and trophies unlock through play. All art is drawn by the game's code and all audio is synthesised at runtime.
+
+## 3. How v1 addresses the review guidelines
+
+| Guideline | What the app does |
+| --- | --- |
+| 2.1 App completeness | No placeholder text, no beta/test wording, every button works, no dev-only error screens. `npm run check` guards the obvious ones. Bot playtests ran 200 seconds with no errors and flat memory. |
+| 2.3 Accurate metadata | Screenshots are real captures; description only claims what exists. |
+| 2.5.1 / 4.2 Minimum functionality, not a "web wrapper" | Fully offline game with native haptics, native status bar and splash handling, auto-pause on backgrounding, safe-area aware layout, no browser UI, no scrolling or zooming, real progression (8 unlockable cats, 11 trophies, daily best). |
+| 4.1 / 5.2 Copycats and IP | Original concept, names and art; procedural art and synth audio; licences in CREDITS.md. The old prototype art in `design/legacy-art/` is not shipped. |
+| 5.1.1 / 5.1.2 Privacy | No data collected; PrivacyInfo.xcprivacy declares no tracking and no collected data; in-app Privacy screen; hosted privacy policy; Reset progress option. |
+| Accessibility | Menus are real buttons with labels for VoiceOver; no text smaller than 14px, most 16px or larger; colour contrast at least 4.5:1 on menus; reduce-motion setting (defaults to the system setting) turns off screen shake, flashes and menu animations; sound and vibration can be turned off. |
+| Devices | iPhone only, portrait only, iOS 16+. Tested layouts from iPhone SE (375×667) to 6.9-inch (440×956). On iPad it runs in iPhone compatibility mode, which App Review also checks: it works there because the layout scales to any portrait size. |
+
+## 4. Device checklist (do this on a real iPhone before each submission)
+
+- [ ] First launch: launch screen shows the cat, then the menu. No white flash, no status bar.
+- [ ] Tutorial appears on the first Play, can be completed, and does not appear again. Settings → Replay tutorial brings it back.
+- [ ] Taps change lanes instantly; swipe mode works after switching in Settings.
+- [ ] Music and sound play; ringer switch on silent mutes them; toggles in Settings and Pause work.
+- [ ] Vibration toggle works.
+- [ ] Pause button pauses; Resume shows 3-2-1; Home returns to the menu.
+- [ ] Press the Home gesture mid-run, reopen: the game is paused, not lost.
+- [ ] Incoming call / Control Centre / notification pull-down mid-run: game pauses.
+- [ ] Game over shows score, best, today, unlocks; Play again and Home work.
+- [ ] Cats screen: locked cats show what they need; unlocked cats can be worn and show in game.
+- [ ] Trophies screen lists all 11.
+- [ ] Settings → Reset progress → Erase clears scores and cats.
+- [ ] Force-quit and relaunch: best score, cats and settings are kept.
+- [ ] Airplane mode: everything still works.
+- [ ] Nothing is hidden under the notch / Dynamic Island or the home indicator.
+- [ ] Turn on VoiceOver: menus read sensibly ("Play, button", "Music, switch, on").
+- [ ] Turn on Settings → Accessibility → Motion → Reduce Motion before first launch: the game's Reduce motion starts on.
+- [ ] Play for 10 minutes: no slowdown, no heat warnings.
+
+## 5. Nice to have later (not needed for approval)
+
+- **Game Center leaderboard** for best score. Needs a native plugin and a leaderboard set up in App Store Connect. Worth adding in 1.1.
+- **App preview video** (15 to 30 seconds of gameplay) for the store page.
+- **Ads** – read [docs/ADS-LATER.md](docs/ADS-LATER.md) first.

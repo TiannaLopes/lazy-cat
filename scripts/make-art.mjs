@@ -143,9 +143,16 @@ async function bootPage(opts) {
   await ctx.close();
 }
 
-/* ---------- App Store screenshots: 6.9" iPhone, 1320 x 2868 ---------- */
-{
-  const { ctx, page } = await bootPage({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+/* ---------- App Store screenshots ----------
+ * Required: iPhone with Dynamic Island, medium display (1206 x 2622).
+ * Recommended: large display (1320 x 2868).
+ */
+const SIZES = [
+  { name: "iphone-medium-1206x2622", width: 402, height: 874 },
+  { name: "iphone-large-1320x2868", width: 440, height: 956 },
+];
+for (const size of SIZES) {
+  const { ctx, page } = await bootPage({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   await page.evaluate(() => {
     Object.assign(Save.data, { best: 12840, totalRuns: 12, totalFish: 260, bestCombo: 5, tutorialDone: true });
     Save.data.daily = { date: Save.todayKey(), best: 6420 };
@@ -156,7 +163,7 @@ async function bootPage(opts) {
   await page.reload();
   await page.waitForFunction(() => window.lazyCatGame && window.lazyCatGame.scene.getScene("WorldScene")?.player);
   await page.waitForTimeout(800);
-  const dir = join(root, "store/screenshots");
+  const dir = join(root, "store/screenshots", size.name);
   mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: join(dir, "1-menu.png") });
 

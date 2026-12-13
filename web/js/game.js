@@ -268,7 +268,9 @@
       this.input.on("pointermove", (p) => {
         if (!this.running || !this.swipe || !p.isDown) return;
         const dx = p.x - this.swipe.x;
-        if (Math.abs(dx) > this.W * 0.06) {
+        // A short flick moves one lane; keep dragging a good way to move another.
+        const threshold = this.swipe.moved ? this.W * 0.22 : this.W * 0.06;
+        if (Math.abs(dx) > threshold) {
           this.shiftLane(Math.sign(dx));
           this.swipe.x = p.x;
           this.swipe.moved = true;

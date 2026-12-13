@@ -23,7 +23,7 @@
       const h = plugin("Haptics");
       try {
         if (h && this.isNative()) {
-          if (kind === "selection") h.selectionChanged && h.selectionChanged();
+          if (kind === "selection") h.impact({ style: "LIGHT" });
           else if (kind === "success" || kind === "warning" || kind === "error") {
             h.notification({ type: kind.toUpperCase() });
           } else h.impact({ style: kind.toUpperCase() });
