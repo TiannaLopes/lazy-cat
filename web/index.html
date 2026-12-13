@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#7ec8e3">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: ionic:; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'">
+  <title>Lazy Fat Cat: Desert Dash</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-container" aria-hidden="true"></div>
+  <div id="safe-probe" aria-hidden="true"></div>
+
+  <button id="pause-btn" class="icon-btn hud-btn hidden" type="button" aria-label="Pause">
+    <span aria-hidden="true">❚❚</span>
+  </button>
+
+  <div id="countdown" class="hidden" role="status" aria-live="assertive"></div>
+  <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+
+  <div id="overlay">
+    <!-- Main menu -->
+    <section id="menu-panel" class="panel" aria-labelledby="menu-title">
+      <h1 id="menu-title">Lazy Fat Cat</h1>
+      <p class="subtitle">Desert Dash</p>
+      <img id="menu-skin" class="skin-preview" alt="" width="96" height="116">
+      <div class="score-row">
+        <div class="stat"><span class="stat-label">Best</span><span id="best-score" class="stat-value">0</span></div>
+        <div class="stat"><span class="stat-label">Today</span><span id="daily-score" class="stat-value">0</span></div>
+      </div>
+      <button id="start-btn" class="primary" type="button">Play</button>
+      <div class="icon-row">
+        <button id="skins-btn" class="icon-btn" type="button" aria-label="Cats">
+          <span aria-hidden="true">🐱</span><span class="icon-label">Cats</span><span id="skins-badge" class="badge hidden" aria-hidden="true"></span>
+        </button>
+        <button id="trophies-btn" class="icon-btn" type="button" aria-label="Trophies">
+          <span aria-hidden="true">🏆</span><span class="icon-label">Trophies</span>
+        </button>
+        <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings">
+          <span aria-hidden="true">⚙️</span><span class="icon-label">Settings</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Pause -->
+    <section id="pause-panel" class="panel hidden" aria-labelledby="pause-title">
+      <h2 id="pause-title">Paused</h2>
+      <p class="muted">Catnap break.</p>
+      <button id="resume-btn" class="primary" type="button">Resume</button>
+      <button id="restart-btn" class="secondary" type="button">Restart</button>
+      <div class="toggle-list compact">
+        <button class="toggle" type="button" role="switch" data-setting="music">Music</button>
+        <button class="toggle" type="button" role="switch" data-setting="sfx">Sound effects</button>
+      </div>
+      <button id="pause-home-btn" class="secondary" type="button">Home</button>
+    </section>
+
+    <!-- Game over -->
+    <section id="gameover-panel" class="panel hidden" aria-labelledby="gameover-title">
+      <h2 id="gameover-title">Bonk!</h2>
+      <p id="crash-reason" class="muted">You bumped a napping cat.</p>
+      <p id="new-best" class="ribbon hidden">New best!</p>
+      <p id="final-score" class="big-score">0</p>
+      <div class="score-row">
+        <div class="stat"><span class="stat-label">Fish</span><span id="final-fish" class="stat-value">0</span></div>
+        <div class="stat"><span class="stat-label">Best</span><span id="final-best" class="stat-value">0</span></div>
+        <div class="stat"><span class="stat-label">Today</span><span id="final-daily" class="stat-value">0</span></div>
+      </div>
+      <ul id="unlocks" class="unlocks hidden" aria-label="Unlocked this run"></ul>
+      <button id="continue-btn" class="primary hidden" type="button">Continue</button>
+      <button id="retry-btn" class="primary" type="button">Play again</button>
+      <button id="home-btn" class="secondary" type="button">Home</button>
+    </section>
+
+    <!-- Cats (skins) -->
+    <section id="skins-panel" class="panel tall hidden" aria-labelledby="skins-title">
+      <h2 id="skins-title">Cats</h2>
+      <p class="muted">Unlock new cats by playing.</p>
+      <ul id="skin-grid" class="skin-grid"></ul>
+      <button class="secondary back-btn" type="button">Back</button>
+    </section>
+
+    <!-- Trophies -->
+    <section id="trophies-panel" class="panel tall hidden" aria-labelledby="trophies-title">
+      <h2 id="trophies-title">Trophies</h2>
+      <p id="trophy-count" class="muted"></p>
+      <ul id="trophy-list" class="trophy-list"></ul>
+      <button class="secondary back-btn" type="button">Back</button>
+    </section>
+
+    <!-- Settings -->
+    <section id="settings-panel" class="panel tall hidden" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <div class="toggle-list">
+        <button class="toggle" type="button" role="switch" data-setting="music">Music</button>
+        <button class="toggle" type="button" role="switch" data-setting="sfx">Sound effects</button>
+        <button class="toggle" type="button" role="switch" data-setting="haptics">Vibration</button>
+        <button class="toggle" type="button" role="switch" data-setting="reducedMotion">Reduce motion</button>
+      </div>
+      <fieldset class="segmented">
+        <legend>Controls</legend>
+        <button type="button" class="seg" data-controls="tap" aria-pressed="true">Tap sides</button>
+        <button type="button" class="seg" data-controls="swipe" aria-pressed="false">Swipe</button>
+      </fieldset>
+      <button id="tutorial-btn" class="secondary" type="button">Replay tutorial</button>
+      <div class="link-row">
+        <button id="privacy-btn" class="link-btn" type="button">Privacy</button>
+        <button id="credits-btn" class="link-btn" type="button">Credits</button>
+        <button id="reset-btn" class="link-btn danger" type="button">Reset progress</button>
+      </div>
+      <div id="reset-confirm" class="confirm hidden" role="alertdialog" aria-labelledby="reset-q">
+        <p id="reset-q">Erase your scores, cats and trophies?</p>
+        <button id="reset-yes" class="danger-btn" type="button">Erase</button>
+        <button id="reset-no" class="secondary" type="button">Keep</button>
+      </div>
+      <p class="version muted">Version <span id="app-version">1.0.0</span></p>
+      <button class="secondary back-btn" type="button">Back</button>
+    </section>
+
+    <!-- Privacy -->
+    <section id="privacy-panel" class="panel tall hidden" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Privacy</h2>
+      <div class="prose">
+        <p><strong>Lazy Fat Cat: Desert Dash does not collect any data.</strong></p>
+        <p>The game has no accounts, no ads, no analytics and no tracking. It never connects to the internet.</p>
+        <p>Your scores, unlocked cats, trophies and settings are saved only on this device. Deleting the app deletes them. You can also erase them any time in Settings with “Reset progress”.</p>
+        <p>The full policy is in the App Store listing.</p>
+      </div>
+      <button class="secondary sub-back-btn" type="button">Back</button>
+    </section>
+
+    <!-- Credits -->
+    <section id="credits-panel" class="panel tall hidden" aria-labelledby="credits-title">
+      <h2 id="credits-title">Credits</h2>
+      <div class="prose">
+        <p>Game design, art, music and sound made for Lazy Fat Cat.</p>
+        <p>All cats, fish, cacti and scenery are drawn by the game’s own code. Music and sound effects are synthesised live. No third-party art or audio is used.</p>
+        <p>Built with Phaser 3 (MIT License, © Richard Davey, Photon Storm Ltd.) and Capacitor (MIT License, © Ionic).</p>
+      </div>
+      <button class="secondary sub-back-btn" type="button">Back</button>
+    </section>
+  </div>
+
+  <noscript>Lazy Fat Cat needs JavaScript to run.</noscript>
+
+  <script src="lib/phaser.min.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/native.js"></script>
+  <script src="js/ads.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
