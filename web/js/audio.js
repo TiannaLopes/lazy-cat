@@ -200,6 +200,9 @@
         case "newBest":
           [0, 4, 7, 12].forEach((n, i) => tone({ freq: NOTE(67 + n), type: "triangle", start: i * 0.11, dur: 0.22, vol: 0.22 }));
           break;
+        case "tick":
+          tone({ freq: NOTE(96), type: "triangle", dur: 0.03, vol: 0.06 });
+          break;
         case "count":
           tone({ freq: NOTE(arg ? 84 : 72), type: "square", dur: 0.09, vol: 0.14 });
           break;

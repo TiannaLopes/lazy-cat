@@ -9,8 +9,17 @@
     return { width: Math.round(cssW * scale), height: Math.round(cssH * scale) };
   }
 
-  function boot() {
+  async function boot() {
     Save.load();
+    // Make sure the bundled font is ready before the canvas draws any text.
+    try {
+      await Promise.race([
+        Promise.all(["500", "700"].map((w) => document.fonts.load(`${w} 24px Fredoka`))),
+        new Promise((r) => setTimeout(r, 1500)),
+      ]);
+    } catch (_e) {
+      /* fall back to the system font */
+    }
     AdService.init();
 
     if (typeof Phaser === "undefined") {

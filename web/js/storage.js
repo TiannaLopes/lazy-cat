@@ -20,6 +20,16 @@
       longestRunSec: 0,
       selectedSkin: "ginger",
       unlockedSkins: ["ginger"],
+      wallet: 0,
+      selectedHat: "none",
+      selectedBoard: "sky",
+      ownedHats: ["none"],
+      ownedBoards: ["sky"],
+      missions: null,
+      missionsDone: 0,
+      missionsSeen: "",
+      lastTreat: "",
+      streak: 0,
       achievements: {},
       tutorialDone: false,
       settings: {
@@ -89,6 +99,8 @@
       const legacy = Number(safeGet(LEGACY_HIGH_SCORE_KEY) || 0);
       if (legacy > this.data.best) this.data.best = legacy;
       if (!this.data.unlockedSkins.includes("ginger")) this.data.unlockedSkins.unshift("ginger");
+      if (!this.data.ownedHats.includes("none")) this.data.ownedHats.unshift("none");
+      if (!this.data.ownedBoards.includes("sky")) this.data.ownedBoards.unshift("sky");
       this.rollDaily();
       return this.data;
     },

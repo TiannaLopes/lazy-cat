@@ -5,48 +5,69 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#7ec8e3">
+  <meta name="theme-color" content="#4fa8dc">
   <title>Lazy Fat Cat: Desert Dash</title>
+  <link rel="preload" href="fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="game-container" aria-hidden="true"></div>
   <div id="safe-probe" aria-hidden="true"></div>
 
-  <button id="pause-btn" class="icon-btn hud-btn hidden" type="button" aria-label="Pause">
-    <span aria-hidden="true">❚❚</span>
+  <button id="pause-btn" class="round-btn hud-btn hidden" type="button" aria-label="Pause">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg>
   </button>
 
   <div id="countdown" class="hidden" role="status" aria-live="assertive"></div>
   <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
   <div id="overlay">
-    <!-- Main menu -->
-    <section id="menu-panel" class="panel" aria-labelledby="menu-title">
-      <h1 id="menu-title">Lazy Fat Cat</h1>
-      <p class="subtitle">Desert Dash</p>
-      <img id="menu-skin" class="skin-preview" alt="" width="96" height="116">
-      <div class="score-row">
-        <div class="stat"><span class="stat-label">Best</span><span id="best-score" class="stat-value">0</span></div>
-        <div class="stat"><span class="stat-label">Today</span><span id="daily-score" class="stat-value">0</span></div>
+    <!-- Title screen -->
+    <section id="menu-panel" class="screen" aria-labelledby="menu-title">
+      <div class="top-bar">
+        <div class="chip" aria-label="Best score"><span class="chip-label">Best</span><span id="best-score">0</span></div>
+        <div class="chip wallet" aria-label="Fish"><img class="fish-ic" alt=""><span class="wallet-amount">0</span></div>
       </div>
-      <button id="start-btn" class="primary" type="button">Play</button>
-      <div class="icon-row">
-        <button id="skins-btn" class="icon-btn" type="button" aria-label="Cats">
-          <span aria-hidden="true">🐱</span><span class="icon-label">Cats</span><span id="skins-badge" class="badge hidden" aria-hidden="true"></span>
-        </button>
-        <button id="trophies-btn" class="icon-btn" type="button" aria-label="Trophies">
-          <span aria-hidden="true">🏆</span><span class="icon-label">Trophies</span>
-        </button>
-        <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings">
-          <span aria-hidden="true">⚙️</span><span class="icon-label">Settings</span>
-        </button>
+      <h1 id="menu-title" class="logo">
+        <span class="logo-line logo-small">Lazy</span>
+        <span class="logo-line">Fat Cat</span>
+        <span class="logo-ribbon">Desert Dash</span>
+      </h1>
+      <p id="daily-line" class="daily-line">Today's best: <span id="daily-score">0</span></p>
+      <div class="menu-bottom">
+        <button id="start-btn" class="play-btn" type="button">Play</button>
+        <div class="icon-row">
+          <button id="skins-btn" class="menu-icon" type="button" aria-label="Wardrobe">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 8c0 4 3 7 7 7s7-3 7-7l9 4 4 11-7 3-2-4v19H13V22l-2 4-7-3 4-11z"/></svg>
+            <span class="icon-label">Wardrobe</span><span id="skins-badge" class="badge hidden" aria-hidden="true"></span>
+          </button>
+          <button id="missions-btn" class="menu-icon" type="button" aria-label="Missions">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="7" width="30" height="36" rx="5"/><path d="M15 20l4 4 8-8M15 32h18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="icon-label">Missions</span><span id="missions-badge" class="badge hidden" aria-hidden="true"></span>
+          </button>
+          <button id="trophies-btn" class="menu-icon" type="button" aria-label="Trophies">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v12c0 6-4 11-10 11s-10-5-10-11z"/><path d="M14 10H6c0 8 4 12 9 12M34 10h8c0 8-4 12-9 12" fill="none" stroke-width="3.5" stroke-linejoin="round"/><path d="M20 29h8l2 8h-12zM14 37h20v5H14z"/></svg>
+            <span class="icon-label">Trophies</span>
+          </button>
+          <button id="settings-btn" class="menu-icon" type="button" aria-label="Settings">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 4h6l1 6 4 2 5-4 4 4-4 5 2 4 6 1v6l-6 1-2 4 4 5-4 4-5-4-4 2-1 6h-6l-1-6-4-2-5 4-4-4 4-5-2-4-6-1v-6l6-1 2-4-4-5 4-4 5 4 4-2z"/><circle cx="24" cy="24" r="6" fill="#fff"/></svg>
+            <span class="icon-label">Settings</span>
+          </button>
+        </div>
       </div>
+    </section>
+
+    <!-- Daily treat -->
+    <section id="treat-panel" class="panel hidden" aria-labelledby="treat-title">
+      <div class="panel-ribbon"><h2 id="treat-title">Daily Treat</h2></div>
+      <p class="muted">Come back every day for bigger treats.</p>
+      <ol id="treat-days" class="treat-days"></ol>
+      <button id="treat-claim" class="primary gold" type="button">Claim</button>
     </section>
 
     <!-- Pause -->
     <section id="pause-panel" class="panel hidden" aria-labelledby="pause-title">
-      <h2 id="pause-title">Paused</h2>
+      <div class="panel-ribbon"><h2 id="pause-title">Paused</h2></div>
       <p class="muted">Catnap break.</p>
       <button id="resume-btn" class="primary" type="button">Resume</button>
       <button id="restart-btn" class="secondary" type="button">Restart</button>
@@ -57,34 +78,70 @@
       <button id="pause-home-btn" class="secondary" type="button">Home</button>
     </section>
 
+    <!-- Continue offer -->
+    <section id="continue-panel" class="panel hidden" aria-labelledby="continue-title">
+      <div class="panel-ribbon"><h2 id="continue-title">Keep rolling?</h2></div>
+      <p id="continue-reason" class="muted"></p>
+      <div class="ring-wrap" aria-hidden="true">
+        <svg viewBox="0 0 100 100" class="ring"><circle cx="50" cy="50" r="44" class="ring-bg"/><circle id="continue-ring" cx="50" cy="50" r="44" class="ring-fg"/></svg>
+        <span id="continue-count" class="ring-num">5</span>
+      </div>
+      <button id="continue-fish-btn" class="primary gold" type="button">Continue <span class="price"><img class="fish-ic" alt=""><span id="continue-cost">50</span></span></button>
+      <button id="continue-ad-btn" class="primary hidden" type="button">Continue (watch ad)</button>
+      <button id="continue-skip" class="link-btn" type="button">No thanks</button>
+    </section>
+
     <!-- Game over -->
     <section id="gameover-panel" class="panel hidden" aria-labelledby="gameover-title">
-      <h2 id="gameover-title">Bonk!</h2>
+      <div class="panel-ribbon"><h2 id="gameover-title">Bonk!</h2></div>
       <p id="crash-reason" class="muted">You bumped a napping cat.</p>
       <p id="new-best" class="ribbon hidden">New best!</p>
+      <p class="score-label">Score</p>
       <p id="final-score" class="big-score">0</p>
       <div class="score-row">
-        <div class="stat"><span class="stat-label">Fish</span><span id="final-fish" class="stat-value">0</span></div>
         <div class="stat"><span class="stat-label">Best</span><span id="final-best" class="stat-value">0</span></div>
         <div class="stat"><span class="stat-label">Today</span><span id="final-daily" class="stat-value">0</span></div>
+        <div class="stat fish-stat"><span class="stat-label">Fish</span><span class="stat-value"><img class="fish-ic" alt="">+<span id="final-fish">0</span></span></div>
       </div>
-      <ul id="unlocks" class="unlocks hidden" aria-label="Unlocked this run"></ul>
-      <button id="continue-btn" class="primary hidden" type="button">Continue</button>
+      <ul id="mission-updates" class="mission-updates hidden" aria-label="Missions completed"></ul>
+      <div id="unlock-card" class="unlock-card hidden" role="status">
+        <div class="unlock-shine" aria-hidden="true"></div>
+        <img id="unlock-img" alt="">
+        <div><p class="unlock-kicker">New cat unlocked!</p><p id="unlock-name" class="unlock-name"></p></div>
+      </div>
+      <ul id="unlocks" class="unlocks hidden" aria-label="Trophies earned this run"></ul>
       <button id="retry-btn" class="primary" type="button">Play again</button>
       <button id="home-btn" class="secondary" type="button">Home</button>
     </section>
 
-    <!-- Cats (skins) -->
+    <!-- Wardrobe -->
     <section id="skins-panel" class="panel tall hidden" aria-labelledby="skins-title">
-      <h2 id="skins-title">Cats</h2>
-      <p class="muted">Unlock new cats by playing.</p>
+      <div class="panel-ribbon"><h2 id="skins-title">Wardrobe</h2></div>
+      <div class="wardrobe-head">
+        <img id="wardrobe-preview" class="wardrobe-preview" alt="">
+        <div class="chip wallet"><img class="fish-ic" alt=""><span class="wallet-amount">0</span></div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" type="button" data-tab="cats" aria-selected="true">Cats</button>
+        <button class="tab" role="tab" type="button" data-tab="hats" aria-selected="false">Hats</button>
+        <button class="tab" role="tab" type="button" data-tab="boards" aria-selected="false">Boards</button>
+      </div>
       <ul id="skin-grid" class="skin-grid"></ul>
+      <button class="secondary back-btn" type="button">Back</button>
+    </section>
+
+    <!-- Missions -->
+    <section id="missions-panel" class="panel tall hidden" aria-labelledby="missions-title">
+      <div class="panel-ribbon"><h2 id="missions-title">Daily Missions</h2></div>
+      <p id="missions-reset" class="muted"></p>
+      <ul id="mission-list" class="mission-list"></ul>
+      <p id="missions-bonus" class="bonus-line"></p>
       <button class="secondary back-btn" type="button">Back</button>
     </section>
 
     <!-- Trophies -->
     <section id="trophies-panel" class="panel tall hidden" aria-labelledby="trophies-title">
-      <h2 id="trophies-title">Trophies</h2>
+      <div class="panel-ribbon"><h2 id="trophies-title">Trophies</h2></div>
       <p id="trophy-count" class="muted"></p>
       <ul id="trophy-list" class="trophy-list"></ul>
       <button class="secondary back-btn" type="button">Back</button>
@@ -92,7 +149,7 @@
 
     <!-- Settings -->
     <section id="settings-panel" class="panel tall hidden" aria-labelledby="settings-title">
-      <h2 id="settings-title">Settings</h2>
+      <div class="panel-ribbon"><h2 id="settings-title">Settings</h2></div>
       <div class="toggle-list">
         <button class="toggle" type="button" role="switch" data-setting="music">Music</button>
         <button class="toggle" type="button" role="switch" data-setting="sfx">Sound effects</button>
@@ -111,7 +168,7 @@
         <button id="reset-btn" class="link-btn danger" type="button">Reset progress</button>
       </div>
       <div id="reset-confirm" class="confirm hidden" role="alertdialog" aria-labelledby="reset-q">
-        <p id="reset-q">Erase your scores, cats and trophies?</p>
+        <p id="reset-q">Erase your scores, fish, cats, hats and trophies?</p>
         <button id="reset-yes" class="danger-btn" type="button">Erase</button>
         <button id="reset-no" class="secondary" type="button">Keep</button>
       </div>
@@ -121,11 +178,11 @@
 
     <!-- Privacy -->
     <section id="privacy-panel" class="panel tall hidden" aria-labelledby="privacy-title">
-      <h2 id="privacy-title">Privacy</h2>
+      <div class="panel-ribbon"><h2 id="privacy-title">Privacy</h2></div>
       <div class="prose">
         <p><strong>Lazy Fat Cat: Desert Dash does not collect any data.</strong></p>
         <p>The game has no accounts, no ads, no analytics and no tracking. It never connects to the internet.</p>
-        <p>Your scores, unlocked cats, trophies and settings are saved only on this device. Deleting the app deletes them. You can also erase them any time in Settings with “Reset progress”.</p>
+        <p>Your scores, fish, unlocked cats, hats, trophies and settings are saved only on this device. Deleting the app deletes them. You can also erase them any time in Settings with “Reset progress”.</p>
         <p>The full policy is in the App Store listing.</p>
       </div>
       <button class="secondary sub-back-btn" type="button">Back</button>
@@ -133,10 +190,11 @@
 
     <!-- Credits -->
     <section id="credits-panel" class="panel tall hidden" aria-labelledby="credits-title">
-      <h2 id="credits-title">Credits</h2>
+      <div class="panel-ribbon"><h2 id="credits-title">Credits</h2></div>
       <div class="prose">
         <p>Game design, art, music and sound made for Lazy Fat Cat.</p>
-        <p>All cats, fish, cacti and scenery are drawn by the game’s own code. Music and sound effects are synthesised live. No third-party art or audio is used.</p>
+        <p>All cats, fish, cacti and scenery are painted by the game’s own code. Music and sound effects are synthesised live. No third-party art or audio is used.</p>
+        <p>Fredoka font by the Fredoka Project Authors (SIL Open Font License 1.1).</p>
         <p>Built with Phaser 3 (MIT License, © Phaser Studio Inc.) and Capacitor (MIT License, © Ionic).</p>
       </div>
       <button class="secondary sub-back-btn" type="button">Back</button>
