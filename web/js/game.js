@@ -10,13 +10,33 @@
   const T_END = 1.35;
   const FONT = 'Fredoka, ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif';
   const PHASE_SECONDS = 60; // length of day, sunset and night during a run
-  const HAZARDS = ["cat", "cactus", "tumbleweed", "mega"];
+  const HAZARDS = ["cat", "cactus", "tumbleweed", "mega", "cucumber", "vacuum"];
+  const PICKUPS = ["fish", "box", "catnip", "zoomies", "laser"];
+  const MOVERS = ["tumbleweed", "vacuum"];
+
+  /* Things the cat thinks while riding. Shown in a little bubble now and then. */
+  const THOUGHTS = [
+    "I could stop anytime.",
+    "This counts as cardio.",
+    "Who put a road here?",
+    "Is it dinner yet?",
+    "Not lazy. Energy efficient.",
+    "I meant to go this way.",
+    "My paws hurt. Emotionally.",
+    "Nap later. Probably.",
+    "Fish first, feelings later.",
+    "I've been told I'm a big boy.",
+    "Judging you. Lovingly.",
+  ];
+  const LASER_LINES = ["Got it!", "Got it! (Didn't.)", "Caught it. Maybe.", "MINE."];
 
   const CRASH_LINES = {
     cat: ["You bonked a napping cat.", "That cat was VERY asleep.", "Rude awakening for a chonk."],
     mega: ["A Mega Chonk blocked the way!", "Too much cat to get around."],
     cactus: ["Ouch, cactus!", "Prickly situation.", "Hugged a cactus."],
     tumbleweed: ["Tumbleweed tangle!", "Rolled up by a tumbleweed."],
+    cucumber: ["A CUCUMBER?! Absolutely not.", "Startled by a cucumber. Classic.", "The cucumber won this round."],
+    vacuum: ["Run over by a smug cat on a vacuum.", "The vacuum always wins.", "Beep boop. Bonk."],
   };
 
   const lerpColor = (a, b, t) => {
@@ -34,6 +54,8 @@
     init(data) {
       this.mode = (data && data.mode) || "menu";
       this.withTutorial = !!(data && data.tutorial);
+      this.levelN = (data && data.level) || 0;
+      this.level = this.levelN ? Progress.level(this.levelN) : null;
     }
 
     /* ---------------- geometry ---------------- */
@@ -69,10 +91,12 @@
       this.H = H;
       this.U = W / 480;
       this.k = this.U;
-      this.horizonY = Math.round(H * 0.3);
+      this.horizonY = Math.round(H * 0.27);
       // On the title screen the cat rides higher so the menu buttons don't cover it.
-      this.playerY = Math.round(H * (this.mode === "menu" ? 0.6 : 0.8));
-      this.topHW = 12 * this.U;
+      // In a run it sits low and smaller, so the road ahead stays clear.
+      this.playerY = Math.round(H * (this.mode === "menu" ? 0.6 : 0.87));
+      // A wide far end keeps distant obstacles big enough to read early.
+      this.topHW = 30 * this.U;
       this.botHW = W * 0.5;
       this.safeTop = UI.safeTopIn(W);
 
@@ -96,8 +120,10 @@
       this.player = this.add.image(this.laneX(0, this.playerY), this.playerY, "player")
         .setOrigin(0.5, 0.96)
         .setDepth(this.depthFor(this.playerY) + 0.5);
-      this.playerBaseScale = (this.halfWidthAt(this.playerY) * (this.mode === "menu" ? 1.15 : 0.82)) / this.player.width;
+      this.playerBaseScale = (this.halfWidthAt(this.playerY) * (this.mode === "menu" ? 1.15 : 0.58)) / this.player.width;
       this.player.setScale(this.playerBaseScale);
+      this.pw = this.player.width * this.playerBaseScale;
+      this.headY = this.playerY - this.player.height * this.playerBaseScale * 0.92;
       this.playerGlow = this.add.image(0, 0, "glow-blue").setBlendMode(Phaser.BlendModes.ADD)
         .setDepth(this.depthFor(this.playerY) + 0.4).setVisible(false);
 
@@ -194,6 +220,15 @@
       this.tutorial = null;
       this.speed = 0.55;
       this.tint = 0xffffff;
+      this.objTint = 0xffffff;
+      const chill = Save.data.settings.chill;
+      this.paws = this.level ? (chill ? 5 : 3) : chill ? 2 : 1;
+      this.maxPaws = this.paws;
+      this.pawsLost = 0;
+      this.lasers = 0;
+      this.finishSpawned = false;
+      this.completed = false;
+      this.nextThoughtAt = 12 + Math.random() * 8;
     }
 
     startRun() {
@@ -202,7 +237,11 @@
       this.running = true;
       this.hud.setVisible(true);
       UI.setPauseVisible(true);
-      if (this.withTutorial || !Save.data.tutorialDone) this.beginTutorial();
+      if (this.withTutorial || (!Save.data.tutorialDone && !this.level)) this.beginTutorial();
+      else if (this.level) {
+        this.banner(`Level ${this.level.n}`, "#c2410c", this.level.name);
+        UI.announce(`Level ${this.level.n}, ${this.level.name}. Reach the nap spot.`);
+      }
       Sfx.startMusic();
     }
 
@@ -287,7 +326,8 @@
     /* ---------------- day / sunset / night ---------------- */
     updateTimeOfDay() {
       if (this.mode !== "play" || this.tutorial) return;
-      const phase = (this.elapsed / PHASE_SECONDS) % 3;
+      const fixed = this.level ? ["day", "sunset", "night"].indexOf(this.level.time) : -1;
+      const phase = fixed >= 0 ? fixed : (this.elapsed / PHASE_SECONDS) % 3;
       const seg = Math.floor(phase);
       const f = phase - seg;
       const blend = Phaser.Math.Clamp((f - 0.82) / 0.18, 0, 1);
@@ -305,6 +345,8 @@
       const pal = (i) => Art.PALETTES[names[i]];
       this.tint = lerpColor(pal(seg).tint, pal((seg + 1) % 3).tint, blend);
       this.dashColor = lerpColor(pal(seg).dash, pal((seg + 1) % 3).dash, blend);
+      // Hazards and pickups only take part of the sky tint so they stay easy to see at night.
+      this.objTint = lerpColor(0xffffff, this.tint, 0.4);
       const nightness = weights[2];
       this.clouds.forEach((c) => c.setAlpha(0.95 * (1 - nightness * 0.75)).setTint(this.tint));
       this.player.setTint(lerpColor(0xffffff, this.tint, 0.6));
@@ -400,24 +442,64 @@
     /* ---------------- difficulty & spawning ---------------- */
     difficulty() {
       const e = this.elapsed;
+      if (this.level) {
+        const [a, b] = this.level.d;
+        return a + (b - a) * Math.min(1, e / this.level.len);
+      }
       if (e < 30) return (e / 30) * 0.2;
       if (e < 180) return 0.2 + ((e - 30) / 150) * 0.8;
       // After 3 minutes keep creeping up, slowly, so great runs still end.
       return Math.min(1.4, 1 + (e - 180) / 600);
     }
 
+    /** Hazard weights right now: fixed per level, growing over time in endless. */
+    mixNow() {
+      if (this.level) return this.level.mix;
+      const e = this.elapsed;
+      const m = { cat: 1 };
+      if (e >= 15) m.cactus = 0.45;
+      if (e >= 40) m.mega = 0.16;
+      if (e >= 45) m.tumbleweed = 0.3;
+      if (e >= 60) m.cucumber = 0.35;
+      if (e >= 90) m.vacuum = 0.3;
+      return m;
+    }
+
+    pickWeighted(weights, kinds) {
+      const list = kinds.filter((k) => weights[k]);
+      if (!list.length) return null;
+      let r = Math.random() * list.reduce((n, k) => n + weights[k], 0);
+      for (const k of list) {
+        r -= weights[k];
+        if (r <= 0) return k;
+      }
+      return list[list.length - 1];
+    }
+
     spawnRow() {
       const d = this.difficulty();
       const e = this.elapsed;
+      const lv = this.level;
+      const mix = this.mixNow();
+      const total = Object.values(mix).reduce((a, b) => a + b, 0);
 
-      if (e > 6 && Math.random() < 0.13) {
+      const trailChance = lv ? lv.trails || 0.12 : e > 6 ? 0.13 : 0;
+      if (Math.random() < trailChance) {
         this.spawnFishTrail(Phaser.Utils.Array.GetRandom(this.lastFree));
         this.nextRowGap = 0.55 + 0.25 * (1 - Math.min(d, 1));
         return;
       }
 
+      const laserChance = lv ? lv.lasers || 0 : e > 50 ? 0.06 : 0;
+      if (Math.random() < laserChance) {
+        this.addObstacle("laser", 0);
+        this.lastFree = LANES.slice();
+        this.nextRowGap = 0.55;
+        return;
+      }
+
       // Mega Chonk: one big cat across two lanes.
-      if (e >= 40 && Math.random() < 0.1 + 0.08 * d) {
+      if (mix.mega && Math.random() < (mix.mega / total) * (lv ? 0.9 : 0.75)) {
         const anchor = Phaser.Utils.Array.GetRandom(this.lastFree);
         const options = [-1, 0].filter((a) => {
           const free = a === -1 ? 1 : -1;
@@ -432,7 +514,8 @@
         return;
       }
 
-      const twoBlocks = e >= 30 && Math.random() < 0.12 + 0.43 * Math.min(d, 1);
+      const twoChance = lv ? 0.08 + 0.45 * Math.min(d, 1) : e >= 30 ? 0.12 + 0.43 * Math.min(d, 1) : 0;
+      const twoBlocks = Math.random() < twoChance;
       let blocked;
       if (twoBlocks) {
         const anchor = Phaser.Utils.Array.GetRandom(this.lastFree);
@@ -443,30 +526,32 @@
         blocked = [Phaser.Utils.Array.GetRandom(LANES)];
       }
 
-      const useTumble = !twoBlocks && e >= 45 && Math.random() < 0.2 + 0.2 * Math.min(d, 1);
-      if (useTumble) {
+      const moverWeight = (mix.tumbleweed || 0) + (mix.vacuum || 0);
+      const useMover = !twoBlocks && moverWeight > 0 && Math.random() < Math.min(0.6, (moverWeight / total) * 1.4);
+      if (useMover) {
         const to = blocked[0];
         const fromOptions = LANES.filter((l) => Math.abs(l - to) === 1);
-        this.addObstacle("tumbleweed", to, { from: Phaser.Utils.Array.GetRandom(fromOptions) });
+        this.addObstacle(this.pickWeighted(mix, MOVERS), to, { from: Phaser.Utils.Array.GetRandom(fromOptions) });
       } else {
-        blocked.forEach((lane) => {
-          const kind = e >= 15 && Math.random() < 0.3 ? "cactus" : "cat";
-          this.addObstacle(kind, lane);
-        });
+        blocked.forEach((lane) => this.addObstacle(this.pickWeighted(mix, ["cat", "cactus", "cucumber"]) || "cat", lane));
       }
 
       const free = LANES.filter((l) => !blocked.includes(l));
       this.lastFree = free;
 
       if (this.elapsed >= this.nextPowerupAt && free.length > 0) {
-        this.nextPowerupAt = this.elapsed + 20 + Math.random() * 12;
-        const kind = Phaser.Utils.Array.GetRandom(this.elapsed > 25 ? ["box", "catnip", "zoomies"] : ["box", "catnip"]);
-        this.addObstacle(kind, Phaser.Utils.Array.GetRandom(free));
+        const every = lv && lv.powerEvery ? lv.powerEvery : 20 + Math.random() * 12;
+        this.nextPowerupAt = this.elapsed + every;
+        const kinds = lv && lv.power ? lv.power : this.elapsed > 25 ? ["box", "catnip", "zoomies"] : ["box", "catnip"];
+        this.addObstacle(Phaser.Utils.Array.GetRandom(kinds), Phaser.Utils.Array.GetRandom(free));
       } else if (Math.random() < 0.45 && free.length > 0) {
         this.addObstacle("fish", Phaser.Utils.Array.GetRandom(free));
       }
 
-      this.nextRowGap = Math.max(0.45, 0.85 - 0.3 * d) + (twoBlocks ? 0.08 : 0);
+      let gap = Math.max(0.45, 0.85 - 0.3 * d) + (twoBlocks ? 0.08 : 0);
+      if (lv && lv.boss) gap *= 0.9;
+      if (Save.data.settings.chill) gap *= 1.15;
+      this.nextRowGap = gap;
     }
 
     spawnFishTrail(lane, count) {
@@ -479,6 +564,7 @@
       let texture = kind;
       if (kind === "cat") texture = Phaser.Utils.Array.GetRandom(Art.OBSTACLE_CATS).key;
       if (kind === "mega") texture = Math.random() < 0.5 ? "cat-mega" : "cat-mega-gray";
+      if (kind === "vacuum") texture = Math.random() < 0.5 ? "vacuum" : "vacuum-2";
       const img = this.acquire(texture);
       const o = {
         kind,
@@ -493,10 +579,16 @@
         tutorial: !!opts.tutorial,
         glow: null,
         zzz: null,
+        marker: null,
       };
-      if (kind === "fish" || kind === "box" || kind === "catnip" || kind === "zoomies") {
-        const glowTex = kind === "fish" ? "glow-gold" : kind === "catnip" ? "glow-green" : kind === "zoomies" ? "glow-blue" : "glow-gold";
+      if (PICKUPS.includes(kind)) {
+        const glowTex = kind === "catnip" ? "glow-green" : kind === "zoomies" ? "glow-blue" : kind === "laser" ? "laser" : "glow-gold";
         o.glow = this.acquire(glowTex).setBlendMode(Phaser.BlendModes.ADD).setOrigin(0.5).clearTint();
+      }
+      if (kind === "laser") img.setBlendMode(Phaser.BlendModes.ADD);
+      if (HAZARDS.includes(kind) && Save.data.settings.markers) {
+        o.marker = this.acquire("warn").setOrigin(0.5).clearTint();
+        o.marker.setVisible(false);
       }
       if ((kind === "cat" || kind === "mega") && Math.random() < 0.7) {
         o.zzz = this.acquire("zzz").setOrigin(0.5).clearTint();
@@ -510,10 +602,16 @@
 
     releaseObstacle(o) {
       this.release(o.img);
+      this.releaseExtras(o);
+    }
+
+    releaseExtras(o) {
       if (o.glow) this.release(o.glow);
       if (o.zzz) this.release(o.zzz);
+      if (o.marker) this.release(o.marker);
       o.glow = null;
       o.zzz = null;
+      o.marker = null;
     }
 
     baseSize(kind) {
@@ -523,6 +621,10 @@
         case "cactus": return 0.62;
         case "tumbleweed": return 0.66;
         case "fish": return 0.52;
+        case "cucumber": return 0.82;
+        case "vacuum": return 0.95;
+        case "laser": return 0.5;
+        case "finish": return 3.4;
         default: return 0.6;
       }
     }
@@ -539,10 +641,23 @@
           this.speed = (0.55 + 0.7 * d) * zoom;
           Sfx.setTempo(1 + 0.25 * Math.min(d, 1));
           this.score += this.speed * dt * 90;
+          if (Save.data.settings.chill) this.speed *= 0.82;
+          if (this.level && !this.finishSpawned && this.elapsed >= this.level.len) {
+            this.finishSpawned = true;
+            this.addObstacle("finish", 0, { lanes: LANES.slice() });
+            this.banner("Nap spot ahead!", "#2b9348");
+            UI.announce("Nap spot ahead");
+          }
           this.rowAcc += this.speed * dt;
-          if (this.rowAcc >= this.nextRowGap) {
+          // Stop new rows a little before the finish so the last stretch is clear.
+          const nearEnd = this.level && this.elapsed >= this.level.len - 1.6;
+          if (this.rowAcc >= this.nextRowGap && !nearEnd) {
             this.rowAcc = 0;
             this.spawnRow();
+          }
+          if (this.elapsed >= this.nextThoughtAt) {
+            this.nextThoughtAt = this.elapsed + 22 + Math.random() * 14;
+            this.think(Phaser.Utils.Array.GetRandom(THOUGHTS));
           }
         } else {
           this.updateTutorial(dt);
@@ -571,14 +686,14 @@
       const zooming = this.running && this.elapsed < this.zoomUntil;
       this.playerGlow.setVisible(zooming);
       if (zooming) {
-        const r = this.halfWidthAt(this.playerY);
+        const r = this.pw * 1.2;
         this.playerGlow.setPosition(this.player.x, this.playerY - r * 0.45).setDisplaySize(r * 2.2, r * 2.2)
           .setAlpha(0.6 + Math.sin(now / 60) * 0.2);
       }
 
       const g = this.auraGfx;
       g.clear();
-      const r = this.halfWidthAt(this.playerY) * 0.46;
+      const r = this.pw * 0.58;
       const cy = this.playerY - r * 0.9;
       if (this.running && this.elapsed < this.shieldUntil) {
         const left = this.shieldUntil - this.elapsed;
@@ -618,10 +733,17 @@
 
         const y = this.yAt(o.t);
         let laneF = o.lanes.length === 2 ? (o.lanes[0] + o.lanes[1]) / 2 : o.lane;
-        if (o.kind === "tumbleweed") {
+        if (MOVERS.includes(o.kind)) {
           const p = Phaser.Math.Clamp((o.t - 0.15) / 0.55, 0, 1);
           laneF = Phaser.Math.Linear(o.from, o.lane, Phaser.Math.Easing.Sine.InOut(p));
         }
+        if (o.kind === "laser") {
+          // The dot darts between lanes and settles on one just before it arrives.
+          const wob = Math.sin(o.t * 11 + o.phase);
+          laneF = o.t < 0.8 ? wob : Math.round(Math.sin(0.8 * 11 + o.phase));
+          o.lanes = [Math.round(laneF)];
+        }
+        if (o.kind === "finish") laneF = 0;
         if (o.kind === "fish" && magnet && o.t > 0.45) {
           o.lane = this.currentLane;
           o.lanes = [o.lane];
@@ -634,18 +756,28 @@
         }
 
         const size = this.sizeAt(y);
-        const targetW = this.halfWidthAt(this.playerY) * (2 / 3) * this.baseSize(o.kind) * size;
+        const targetW = o.kind === "finish"
+          ? this.halfWidthAt(y) * 2.3
+          : this.halfWidthAt(this.playerY) * (2 / 3) * this.baseSize(o.kind) * size;
         const s = targetW / o.img.frame.width;
         let sy = s;
         let bobY = 0;
         if (o.kind === "cat" || o.kind === "mega") sy = s * (1 + Math.sin(now / 420 + o.phase) * 0.035);
-        if (o.kind === "fish" || o.kind === "box" || o.kind === "catnip" || o.kind === "zoomies") {
+        if (o.kind === "fish" || o.kind === "box" || o.kind === "catnip" || o.kind === "zoomies" || o.kind === "laser") {
           o.img.setAngle(Math.sin(now / 200 + o.phase) * 8);
           bobY = -Math.abs(Math.sin(now / 260 + o.phase)) * 10 * this.U * size;
         }
         if (o.kind === "tumbleweed") o.img.setAngle(o.img.angle + dt * 360 * this.speed);
         const fade = Phaser.Math.Clamp(o.t * 12, 0, 1);
-        o.img.setPosition(x, y + bobY).setScale(s, sy).setDepth(this.depthFor(y)).setAlpha(fade).setTint(this.tint);
+        if (o.kind === "vacuum") o.img.setAngle(Math.sin(now / 90 + o.phase) * 2);
+        o.img.setPosition(x, y + bobY).setScale(s, sy).setDepth(this.depthFor(y)).setAlpha(fade);
+        if (o.kind === "laser") o.img.clearTint();
+        else o.img.setTint(this.objTint);
+        if (o.marker) {
+          const mw = targetW * (o.kind === "mega" ? 1.0 : 1.25);
+          o.marker.setVisible(true).setPosition(x, y - mw * 0.02).setDisplaySize(mw, mw / 3)
+            .setDepth(this.depthFor(y) - 0.3).setAlpha(fade * 0.95);
+        }
 
         if (o.glow) {
           const gs = targetW * 2.1;
@@ -681,6 +813,14 @@
         if (inLane) this.collectPowerup(o);
         return;
       }
+      if (o.kind === "laser") {
+        if (inLane) this.collectLaser(o);
+        return;
+      }
+      if (o.kind === "finish") {
+        this.finishLevel(o);
+        return;
+      }
       if (inLane) {
         if (this.tutorial) {
           this.tutorialBonk(o);
@@ -694,14 +834,18 @@
           this.knockAway(o);
           Sfx.play("shieldPop");
           Native.haptic("medium");
-          this.floatText(this.player.x, this.playerY - 130 * this.U, "Saved by the box!", "#8a4b12");
+          this.floatText(this.player.x, this.headY - 30 * this.U, "Saved by the box!", "#8a4b12");
           if (!this.reduced()) this.cameras.main.shake(120, 0.006);
+        } else if (this.paws > 1) {
+          this.losePaw(o);
         } else {
+          this.paws = 0;
           this.crash(o);
         }
         return;
       }
       if (o.kind === "mega") this.megaDodges += 1;
+      if (o.kind === "cucumber" && Math.abs(o.lane - this.currentLane) === 1 && Math.random() < 0.6) this.nope();
       if (o.lanes.includes(this.prevLane) && this.elapsed - this.laneChangedAt < 0.35 && !this.tutorial) {
         this.nearMiss(o);
       } else if ((o.kind === "cat" || o.kind === "mega") && Math.random() < 0.3) {
@@ -727,10 +871,7 @@
 
     knockAway(o) {
       o.done = true;
-      if (o.glow) this.release(o.glow);
-      if (o.zzz) this.release(o.zzz);
-      o.glow = null;
-      o.zzz = null;
+      this.releaseExtras(o);
       const dir = o.img.x < this.W / 2 ? -1 : 1;
       const img = o.img;
       this.puffs.explode(this.reduced() ? 4 : 12, img.x, img.y - img.displayHeight / 2);
@@ -754,7 +895,7 @@
       this.knockAway(o);
       Sfx.play("shieldPop");
       Native.haptic("medium");
-      this.floatText(this.player.x, this.playerY - 140 * this.U, `SMASH! +${gain}`, "#1971c2");
+      this.floatText(this.player.x, this.headY - 30 * this.U, `SMASH! +${gain}`, "#1971c2");
       if (!this.reduced()) this.cameras.main.shake(90, 0.005);
     }
 
@@ -768,8 +909,8 @@
       this.maxMultiplier = Math.max(this.maxMultiplier, this.multiplier);
       const gain = 25 * this.multiplier;
       this.score += gain;
-      this.sparkles.explode(this.reduced() ? 4 : 12, this.player.x, this.playerY - 70 * this.U);
-      this.floatText(this.player.x, this.playerY - 120 * this.U, `+${gain}`, "#e8590c");
+      this.sparkles.explode(this.reduced() ? 4 : 12, this.player.x, this.headY + 20 * this.U);
+      this.floatText(this.player.x, this.headY - 20 * this.U, `+${gain}`, "#e8590c");
       Sfx.play("fish", this.combo);
       Native.haptic("light");
       this.popHud(this.fishText);
@@ -781,7 +922,7 @@
     }
 
     breakCombo() {
-      if (this.combo >= 3) this.floatText(this.player.x, this.playerY - 100 * this.U, "Combo lost", "#868e96", 0.8);
+      if (this.combo >= 3) this.floatText(this.player.x, this.headY - 10 * this.U, "Combo lost", "#868e96", 0.8);
       this.combo = 0;
       this.multiplier = 1;
     }
@@ -790,7 +931,7 @@
       this.nearMisses += 1;
       const gain = 50 * this.multiplier;
       this.score += gain;
-      this.floatText(this.player.x, this.playerY - 150 * this.U, `Close! +${gain}`, "#1d6fa5");
+      this.floatText(this.player.x, this.headY - 40 * this.U, `Close! +${gain}`, "#1d6fa5");
       Sfx.play("nearMiss");
       Native.haptic("light");
       if (o.kind === "cat" || o.kind === "mega") this.catReact(o);
@@ -815,6 +956,79 @@
         this.banner("ZOOMIES!", "#1971c2");
       }
       if (!this.reduced()) this.cameras.main.flash(140, 255, 255, 255, false);
+    }
+
+    losePaw(o) {
+      this.paws -= 1;
+      this.pawsLost += 1;
+      this.invulnerableUntil = this.elapsed + 1.6;
+      this.breakCombo();
+      this.knockAway(o);
+      Sfx.play("crash");
+      Native.haptic("error");
+      if (!this.reduced()) {
+        this.cameras.main.shake(180, 0.01);
+        this.cameras.main.flash(120, 255, 140, 140, false);
+      }
+      this.floatText(this.player.x, this.headY - 20 * this.U, this.paws === 1 ? "Last paw!" : "Ouch! -1 paw", "#c92a2a");
+      UI.announce(this.paws === 1 ? "Last paw left" : `${this.paws} paws left`);
+    }
+
+    collectLaser(o) {
+      o.done = true;
+      this.releaseObstacle(o);
+      this.lasers += 1;
+      const gain = 150 * this.multiplier;
+      this.score += gain;
+      this.sparkles.explode(this.reduced() ? 6 : 18, this.player.x, this.headY);
+      this.floatText(this.player.x, this.headY - 30 * this.U, `${Phaser.Utils.Array.GetRandom(LASER_LINES)} +${gain}`, "#d6336c");
+      Sfx.play("multiplier");
+      Native.haptic("success");
+    }
+
+    /** The cat sees a cucumber in the next lane and is NOT okay. */
+    nope() {
+      this.floatText(this.player.x, this.headY - 20 * this.U, "NOPE.", "#2f9e44", 0.9);
+      if (!this.reduced() && !this.crashed) {
+        this.tweens.add({ targets: this.player, y: this.playerY - 26 * this.U, duration: 120, yoyo: true, ease: "Quad.easeOut" });
+      }
+    }
+
+    think(msg) {
+      if (this.reduced() && !msg) return;
+      const U = this.U;
+      const c = this.thought;
+      this.tweens.killTweensOf(c);
+      c.list[1].setText(msg);
+      const w = c.list[1].width + 28 * U;
+      const h = c.list[1].height + 16 * U;
+      const g = c.list[0];
+      g.clear();
+      g.fillStyle(0xffffff, 0.96).fillRoundedRect(-w / 2, -h / 2, w, h, 16 * U);
+      g.lineStyle(3 * U, 0x3a2216, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 16 * U);
+      // Up in the sky, under the HUD, so it never hides the road.
+      c.setPosition(this.W / 2, this.hudTop + (this.level ? 150 : 128) * U).setAlpha(0).setVisible(true);
+      this.tweens.add({ targets: c, alpha: 1, duration: 200 });
+      this.tweens.add({ targets: c, alpha: 0, delay: 2400, duration: 300, onComplete: () => c.setVisible(false) });
+    }
+
+    finishLevel(o) {
+      if (this.completed) return;
+      this.completed = true;
+      this.running = false;
+      UI.setPauseVisible(false);
+      Sfx.stopMusic();
+      Sfx.play("newBest");
+      Native.haptic("success");
+      this.sparkles.explode(this.reduced() ? 10 : 40, this.W / 2, this.headY);
+      this.banner("NAP TIME!", "#2b9348");
+      this.tweens.killTweensOf(this.player);
+      if (!this.reduced()) {
+        this.tweens.add({ targets: this.player, y: this.playerY - 50 * this.U, angle: 360, duration: 520, ease: "Quad.easeOut", yoyo: false });
+        this.tweens.add({ targets: this.player, y: this.playerY, delay: 520, duration: 240, ease: "Bounce.easeOut" });
+      }
+      this.time.delayedCall(700, () => { this.speed = 0; });
+      this.time.delayedCall(1300, () => this.endRun(""));
     }
 
     endZoomies() {
@@ -860,10 +1074,17 @@
         powerups: this.powerups,
         megaDodges: this.megaDodges,
         bestSmash: this.bestSmash,
+        lasers: this.lasers,
       };
     }
 
     finishRun() {
+      this.hud.setVisible(false);
+      if (this.thought) this.thought.setVisible(false);
+      if (this.level) {
+        this.endRun(Phaser.Utils.Array.GetRandom(CRASH_LINES[this.crashKind] || CRASH_LINES.cat));
+        return;
+      }
       UI.showContinueOffer({
         score: Math.floor(this.score),
         reason: Phaser.Utils.Array.GetRandom(CRASH_LINES[this.crashKind] || CRASH_LINES.cat),
@@ -874,6 +1095,12 @@
     /** Called by the UI when the player declines (or cannot) continue. */
     endRun(reason) {
       const run = this.runSummary();
+      this.hud.setVisible(false);
+      if (this.level) {
+        const res = Progress.recordLevel(this.levelN, { ...run, level: this.levelN, completed: this.completed, pawsLost: this.pawsLost });
+        UI.showLevelResult({ ...run, ...res, reason, level: this.level, completed: this.completed });
+        return;
+      }
       const result = Progress.recordRun(run);
       if (result.newBest) Sfx.play("newBest");
       else if (result.newSkins.length) Sfx.play("unlock");
@@ -886,9 +1113,11 @@
       this.continues += 1;
       this.crashed = false;
       this.running = true;
+      this.paws = 1;
+      this.hud.setVisible(true);
       this.invulnerableUntil = this.elapsed + 2.5;
       this.tweens.killTweensOf(this.player);
-      this.player.setAngle(0).setY(this.playerY).setScale(this.playerBaseScale);
+      this.player.setAngle(0).setY(this.playerY).setScale(this.playerBaseScale).setAlpha(1);
       this.obstacles.forEach((o) => {
         if (!o.done && o.t > 0.3 && HAZARDS.includes(o.kind)) this.knockAway(o);
       });
@@ -1006,45 +1235,84 @@
 
     createHud() {
       const U = this.U;
-      const top = this.safeTop + 12 * U;
+      const top = this.safeTop + 10 * U;
       this.hudTop = top;
+      const ink = 0x3a2216;
       const panel = this.add.graphics();
-      panel.fillStyle(0xfff8f0, 0.92).fillRoundedRect(12 * U, top, 190 * U, 118 * U, 22 * U);
-      panel.lineStyle(4 * U, 0xf4a261, 1).strokeRoundedRect(12 * U, top, 190 * U, 118 * U, 22 * U);
-      this.scoreText = this.add.text(28 * U, top + 8 * U, "0", this.textStyle(40, "#3a2216")).setOrigin(0, 0);
-      this.fishIcon = this.add.image(30 * U, top + 74 * U, "fish").setOrigin(0, 0.5);
-      this.fishIcon.setScale((30 * U) / this.fishIcon.width);
-      this.fishText = this.add.text(68 * U, top + 74 * U, "0", this.textStyle(26, "#e8590c")).setOrigin(0, 0.5);
-      this.multText = this.add.text(150 * U, top + 74 * U, "x1", this.textStyle(26, "#2b9348")).setOrigin(0.5, 0.5);
+      // Score: centred pill.
+      const sw = 196 * U;
+      const sh = 60 * U;
+      panel.fillStyle(0x3a2216, 0.22).fillRoundedRect(this.W / 2 - sw / 2, top + 4 * U, sw, sh, sh / 2);
+      panel.fillStyle(0xfff8f0, 0.96).fillRoundedRect(this.W / 2 - sw / 2, top, sw, sh, sh / 2);
+      panel.lineStyle(3.5 * U, ink, 1).strokeRoundedRect(this.W / 2 - sw / 2, top, sw, sh, sh / 2);
+      // Fish: small pill on the left.
+      const fw = 104 * U;
+      const fh = 46 * U;
+      const fy = top + 7 * U;
+      panel.fillStyle(0x3a2216, 0.22).fillRoundedRect(10 * U, fy + 3 * U, fw, fh, fh / 2);
+      panel.fillStyle(0xfff8f0, 0.96).fillRoundedRect(10 * U, fy, fw, fh, fh / 2);
+      panel.lineStyle(3 * U, ink, 1).strokeRoundedRect(10 * U, fy, fw, fh, fh / 2);
+      this.scoreText = this.add.text(this.W / 2, top + sh / 2 + 1 * U, "0", this.textStyle(38, "#3a2216", "#fff8f0")).setOrigin(0.5);
+      this.fishIcon = this.add.image(36 * U, fy + fh / 2, "fish").setOrigin(0.5);
+      this.fishIcon.setScale((34 * U) / this.fishIcon.width);
+      this.fishText = this.add.text(58 * U, fy + fh / 2 + 1 * U, "0", this.textStyle(26, "#c2410c", "#fff8f0")).setOrigin(0, 0.5);
+      // Multiplier + combo pips under the score.
+      this.multText = this.add.text(this.W / 2 - 52 * U, top + sh + 18 * U, "x1", this.textStyle(24, "#2b8a3e")).setOrigin(0.5);
       this.pips = this.add.graphics();
+      this.pawGfx = this.add.graphics();
+      this.progressGfx = this.add.graphics();
+      this.progressCat = this.add.image(0, 0, "player").setOrigin(0.5, 0.9);
+      this.progressCat.setScale((26 * U) / this.progressCat.width).setVisible(!!this.level);
+      this.progressStar = this.add.image(0, 0, "star").setOrigin(0.5);
+      this.progressStar.setScale((22 * U) / this.progressStar.width).setVisible(!!this.level);
       this.powerGfx = this.add.graphics();
-      this.powerIcons = ["box", "catnip", "zoomies"].map((k) => this.add.image(0, 0, k).setScale((30 * U) / 72 / (this.k)).setVisible(false));
-      this.bannerText = this.add.text(this.W / 2, this.H * 0.42, "", this.textStyle(44, "#c2410c")).setOrigin(0.5).setAlpha(0);
-      this.hud = this.add.container(0, 0, [panel, this.scoreText, this.fishIcon, this.fishText, this.multText, this.pips, this.powerGfx, ...this.powerIcons, this.bannerText])
+      this.powerIcons = ["box", "catnip", "zoomies"].map((k) => this.add.image(0, 0, k).setVisible(false));
+      this.bannerText = this.add.text(this.W / 2, this.H * 0.4, "", this.textStyle(46, "#c2410c")).setOrigin(0.5).setAlpha(0);
+      this.bannerSub = this.add.text(this.W / 2, this.H * 0.4 + 46 * U, "", this.textStyle(26, "#3a2216")).setOrigin(0.5).setAlpha(0);
+      this.hud = this.add.container(0, 0, [panel, this.scoreText, this.fishIcon, this.fishText, this.multText, this.pips, this.pawGfx,
+        this.progressGfx, this.progressCat, this.progressStar, this.powerGfx, ...this.powerIcons, this.bannerText, this.bannerSub])
         .setDepth(10000).setVisible(false);
+      const tt = this.add.text(0, 0, "", { ...this.textStyle(20, "#3a2216"), strokeThickness: 0, shadow: {} }).setOrigin(0.5);
+      this.thought = this.add.container(0, 0, [this.add.graphics(), tt]).setDepth(9900).setVisible(false);
       this.lastHud = {};
     }
 
     popHud(target) {
       if (this.reduced()) return;
-      this.tweens.add({ targets: target, scale: { from: 1.35, to: 1 }, duration: 260, ease: "Back.easeOut" });
+      const base = target.scaleX;
+      this.tweens.add({ targets: target, scale: { from: base * 1.35, to: base }, duration: 260, ease: "Back.easeOut" });
     }
 
-    banner(msg, color) {
+    banner(msg, color, sub = "") {
       const t = this.bannerText;
-      this.tweens.killTweensOf(t);
+      const st = this.bannerSub;
+      this.tweens.killTweensOf([t, st]);
       t.setText(msg).setColor(color).setAlpha(1).setScale(this.reduced() ? 1 : 0.4);
+      st.setText(sub).setAlpha(sub ? 1 : 0);
       if (!this.reduced()) this.tweens.add({ targets: t, scale: 1, duration: 320, ease: "Back.easeOut" });
-      this.tweens.add({ targets: t, alpha: 0, delay: 900, duration: 300 });
+      const hold = sub ? 1600 : 900;
+      this.tweens.add({ targets: [t, st], alpha: 0, delay: hold, duration: 300 });
+    }
+
+    drawPaw(g, x, y, r, filled) {
+      g.fillStyle(filled ? 0xff6b8b : 0xe9dccd, 1);
+      g.lineStyle(2.4 * this.U, 0x3a2216, 1);
+      g.fillEllipse(x, y + r * 0.35, r * 1.5, r * 1.15).strokeEllipse(x, y + r * 0.35, r * 1.5, r * 1.15);
+      [[-0.75, -0.45], [-0.26, -0.85], [0.26, -0.85], [0.75, -0.45]].forEach(([dx, dy]) => {
+        g.fillCircle(x + dx * r, y + dy * r, r * 0.3).strokeCircle(x + dx * r, y + dy * r, r * 0.3);
+      });
     }
 
     updateHud() {
       const U = this.U;
+      const top = this.hudTop;
       const score = Math.floor(this.score);
       if (this.lastHud.score !== score) {
         this.scoreText.setText(score.toLocaleString());
+        const maxW = 170 * U;
+        this.scoreText.setScale(this.scoreText.width > maxW ? maxW / this.scoreText.width : 1);
         this.lastHud.score = score;
-        if (!this.passedBest && score > Save.data.best && !this.tutorial) {
+        if (!this.passedBest && score > Save.data.best && !this.tutorial && !this.level) {
           this.passedBest = true;
           UI.toast("New best!");
           Sfx.play("newBest");
@@ -1061,15 +1329,39 @@
         const g = this.pips;
         g.clear();
         const filled = this.multiplier >= 5 ? 5 : this.combo % 5;
+        const py = top + 78 * U;
         for (let i = 0; i < 5; i += 1) {
-          g.fillStyle(i < filled ? 0x2b9348 : 0xe9dccd, 1);
-          g.fillCircle(32 * U + i * 16 * U, this.hudTop + 102 * U, 5 * U);
+          const px = this.W / 2 - 22 * U + i * 20 * U;
+          g.fillStyle(0x3a2216, 1).fillCircle(px, py, 7.5 * U);
+          g.fillStyle(i < filled ? 0x51cf66 : 0xfff8f0, 1).fillCircle(px, py, 5.5 * U);
         }
+      }
+      if (this.lastHud.paws !== this.paws) {
+        this.lastHud.paws = this.paws;
+        const g = this.pawGfx;
+        g.clear();
+        if (this.maxPaws > 1) {
+          for (let i = 0; i < this.maxPaws; i += 1) this.drawPaw(g, 26 * U + i * 30 * U, top + 82 * U, 11 * U, i < this.paws);
+        }
+      }
+
+      if (this.level) {
+        const g = this.progressGfx;
+        g.clear();
+        const pw = 230 * U;
+        const px = this.W / 2 - pw / 2;
+        const py = top + 104 * U;
+        const p = Phaser.Math.Clamp(this.elapsed / this.level.len, 0, 1);
+        g.fillStyle(0x3a2216, 1).fillRoundedRect(px - 3 * U, py - 3 * U, pw + 6 * U, 16 * U, 8 * U);
+        g.fillStyle(0xfff8f0, 1).fillRoundedRect(px, py, pw, 10 * U, 5 * U);
+        if (p > 0.02) g.fillStyle(0xff922b, 1).fillRoundedRect(px, py, pw * p, 10 * U, 5 * U);
+        this.progressCat.setPosition(px + pw * p, py + 6 * U);
+        this.progressStar.setPosition(px + pw + 10 * U, py + 5 * U);
       }
 
       const g = this.powerGfx;
       g.clear();
-      let y = this.hudTop + 132 * U;
+      let y = top + 128 * U;
       const timers = [[this.shieldUntil, 12, 0xf4a261], [this.magnetUntil, 8, 0x38b000], [this.zoomUntil, 5, 0x1c7ed6]];
       timers.forEach(([until, total, color], i) => {
         const left = until - this.elapsed;
@@ -1078,11 +1370,13 @@
           icon.setVisible(false);
           return;
         }
-        icon.setVisible(true).setPosition(30 * U, y + 6 * U).setDisplaySize(30 * U, 30 * U);
-        const w = 110 * U;
-        g.fillStyle(0xfff8f0, 0.92).fillRoundedRect(50 * U, y, w, 12 * U, 6 * U);
-        g.fillStyle(color, 1).fillRoundedRect(50 * U, y, w * (left / total), 12 * U, 6 * U);
-        y += 38 * U;
+        const cx = this.W - 34 * U;
+        const r = 20 * U;
+        icon.setVisible(true).setPosition(cx, y).setDisplaySize(r * 1.7, r * 1.7);
+        g.lineStyle(7 * U, 0x3a2216, 0.85).strokeCircle(cx, y, r);
+        g.lineStyle(4.5 * U, color, 1).beginPath()
+          .arc(cx, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Phaser.Math.Clamp(left / total, 0, 1), false).strokePath();
+        y += 52 * U;
       });
     }
 

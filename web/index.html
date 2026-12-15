@@ -20,6 +20,7 @@
 
   <div id="countdown" class="hidden" role="status" aria-live="assertive"></div>
   <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+  <div id="sr-status" class="sr-only" role="status" aria-live="assertive"></div>
 
   <div id="overlay">
     <!-- Title screen -->
@@ -35,7 +36,14 @@
       </h1>
       <p id="daily-line" class="daily-line">Today's best: <span id="daily-score">0</span></p>
       <div class="menu-bottom">
-        <button id="start-btn" class="play-btn" type="button">Play</button>
+        <div class="play-row">
+          <button id="adventure-btn" class="play-btn adventure" type="button" aria-describedby="adventure-stars">
+            <span>Levels</span><span id="adventure-stars" class="play-sub"><img class="star-ic" alt="">0 / 72</span>
+          </button>
+          <button id="start-btn" class="play-btn" type="button" aria-describedby="endless-sub">
+            <span>Endless</span><span id="endless-sub" class="play-sub">Best 0</span>
+          </button>
+        </div>
         <div class="icon-row">
           <button id="skins-btn" class="menu-icon" type="button" aria-label="Wardrobe">
             <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 8c0 4 3 7 7 7s7-3 7-7l9 4 4 11-7 3-2-4v19H13V22l-2 4-7-3 4-11z"/></svg>
@@ -110,8 +118,55 @@
         <div><p class="unlock-kicker">New cat unlocked!</p><p id="unlock-name" class="unlock-name"></p></div>
       </div>
       <ul id="unlocks" class="unlocks hidden" aria-label="Trophies earned this run"></ul>
-      <button id="retry-btn" class="primary" type="button">Play again</button>
-      <button id="home-btn" class="secondary" type="button">Home</button>
+      <div class="actions">
+        <button id="retry-btn" class="primary" type="button">Play again</button>
+        <button id="home-btn" class="secondary" type="button">Home</button>
+      </div>
+    </section>
+
+    <!-- Level map -->
+    <section id="levels-panel" class="panel tall hidden" aria-labelledby="levels-title">
+      <div class="panel-ribbon"><h2 id="levels-title">Levels</h2></div>
+      <div class="star-total"><img class="star-ic" alt=""><span id="star-total">0</span><span class="muted"> / 72 stars</span></div>
+      <p id="next-prize" class="next-prize"></p>
+      <div id="world-list"></div>
+      <button class="secondary back-btn" type="button">Back</button>
+    </section>
+
+    <!-- Level intro -->
+    <section id="level-panel" class="panel hidden" aria-labelledby="level-title">
+      <div class="panel-ribbon"><h2 id="level-title">Level 1</h2></div>
+      <p id="level-name" class="level-name"></p>
+      <p id="level-quip" class="muted level-quip"></p>
+      <ul id="level-goals" class="level-goals" aria-label="Stars to earn"></ul>
+      <p id="level-new" class="level-new hidden"></p>
+      <div class="actions">
+        <button id="level-go" class="primary" type="button">Ride!</button>
+        <button id="level-back" class="secondary" type="button">Back</button>
+      </div>
+    </section>
+
+    <!-- Level result -->
+    <section id="result-panel" class="panel hidden" aria-labelledby="result-title">
+      <div class="panel-ribbon"><h2 id="result-title">Nap time!</h2></div>
+      <p id="result-reason" class="muted"></p>
+      <div id="result-stars" class="result-stars" role="img" aria-label=""></div>
+      <ul id="result-goals" class="level-goals small"></ul>
+      <div class="score-row">
+        <div class="stat"><span class="stat-label">Score</span><span id="result-score" class="stat-value">0</span></div>
+        <div class="stat fish-stat"><span class="stat-label">Fish</span><span class="stat-value"><img class="fish-ic" alt="">+<span id="result-fish">0</span></span></div>
+      </div>
+      <div id="prize-card" class="unlock-card hidden" role="status">
+        <div class="unlock-shine" aria-hidden="true"></div>
+        <img id="prize-img" alt="">
+        <div><p class="unlock-kicker">Star prize!</p><p id="prize-name" class="unlock-name"></p></div>
+      </div>
+      <ul id="result-unlocks" class="unlocks hidden" aria-label="Unlocked this run"></ul>
+      <div class="actions">
+        <button id="result-next" class="primary" type="button">Next level</button>
+        <button id="result-retry" class="secondary" type="button">Try again</button>
+        <button id="result-map" class="secondary" type="button">Level map</button>
+      </div>
     </section>
 
     <!-- Wardrobe -->
@@ -155,7 +210,11 @@
         <button class="toggle" type="button" role="switch" data-setting="sfx">Sound effects</button>
         <button class="toggle" type="button" role="switch" data-setting="haptics">Vibration</button>
         <button class="toggle" type="button" role="switch" data-setting="reducedMotion">Reduce motion</button>
+        <button class="toggle" type="button" role="switch" data-setting="chill" aria-describedby="chill-note">Chill mode</button>
+        <button class="toggle" type="button" role="switch" data-setting="markers" aria-describedby="markers-note">Hazard rings</button>
       </div>
+      <p id="chill-note" class="setting-note">Chill mode: slower roads, more space between obstacles and extra paws.</p>
+      <p id="markers-note" class="setting-note">Hazard rings: a striped ring under everything you should dodge.</p>
       <fieldset class="segmented">
         <legend>Controls</legend>
         <button type="button" class="seg" data-controls="tap" aria-pressed="true">Tap sides</button>
@@ -182,7 +241,7 @@
       <div class="prose">
         <p><strong>Lazy Fat Cat: Desert Dash does not collect any data.</strong></p>
         <p>The game has no accounts, no ads, no analytics and no tracking. It never connects to the internet.</p>
-        <p>Your scores, fish, unlocked cats, hats, trophies and settings are saved only on this device. Deleting the app deletes them. You can also erase them any time in Settings with “Reset progress”.</p>
+        <p>Your scores, level stars, fish, unlocked cats, hats, trophies and settings are saved only on this device. Deleting the app deletes them. You can also erase them any time in Settings with “Reset progress”.</p>
         <p>The full policy is in the App Store listing.</p>
       </div>
       <button class="secondary sub-back-btn" type="button">Back</button>

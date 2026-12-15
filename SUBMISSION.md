@@ -56,28 +56,32 @@ Create the app under **Apps → + → New App**: platform iOS, name below, prima
 
 **Promotional text** (170 max)
 
-> Skate from noon to starry night past chonky cats napping on the highway! Grab fish, dress up 9 cats in hats and boards, and finish daily missions. Free, no ads.
+> 24 levels of chonky cats, judgy cucumbers and smug cats on robot vacuums! Skate to the nap spot, earn 3 stars and win hats and boards. Free, no ads.
 
 **Description**
 
 > The desert highway is full of very lazy, very round cats, and they are NOT moving. Hop on your skateboard and weave between them!
 >
+> • 24 hand-made levels across 3 worlds, with boss rides like the Chonk Parade and the Vet Appointment
+> • Earn up to 3 stars per level and unlock exclusive star-prize hats and boards
+> • Endless mode for chasing high scores
 > • Tap left or right (or swipe) to change lanes
-> • Dodge napping cats, giant Mega Chonks, prickly cacti and rolling tumbleweeds
+> • Dodge napping cats, giant Mega Chonks, cacti, tumbleweeds, suspicious cucumbers and smug cats riding robot vacuums
+> • Chase darting laser dots for bonus points (you will not catch them. You will try.)
 > • Grab fish in a row to build your multiplier up to x5
 > • Box shields, catnip magnets and Zoomies dashes that smash through anything
 > • Ride from sunny noon through a golden sunset into a starry night
-> • Spend the fish you collect on 13 hats and 7 skateboards, all earned by playing
+> • Spend the fish you collect on hats and skateboards, all earned by playing
 > • Unlock 9 cats, from Midnight and Snowball to Sir Chonkington and the Duchess
-> • 3 new daily missions every day, a daily treat streak, and 15 trophies
+> • 3 new daily missions every day, a daily treat streak, and 19 trophies
 > • Short tutorial, quick runs, perfect for a coffee break
 >
-> Free, with no ads, no in-app purchases, no accounts and no tracking. Works offline. Includes music and sound toggles, vibration, and a reduce-motion option.
+> Free, with no ads, no in-app purchases, no accounts and no tracking. Works offline. Includes Chill mode (slower roads and extra lives), hazard rings that mark every obstacle, VoiceOver support, sound and vibration toggles, and a reduce-motion option.
 
 **Keywords** (100 max, comma separated, no spaces needed)
 
 ```
-cat,cats,runner,arcade,endless,dodge,kitty,casual,skateboard,fish,cute,offline,chonk,desert,dress up
+cat,cats,runner,arcade,levels,dodge,kitty,casual,skateboard,fish,cute,offline,chonk,cucumber,funny
 ```
 
 **What's New** (for 1.0.0 you can leave it empty)
@@ -86,10 +90,10 @@ cat,cats,runner,arcade,endless,dodge,kitty,casual,skateboard,fish,cute,offline,c
 
 Upload from `store/screenshots/`:
 
-- **iPhone with Dynamic Island, medium display** (required): `iphone-medium-1206x2622/` 1 to 6
-- **iPhone with Dynamic Island, large display**: `iphone-large-1320x2868/` 1 to 6
+- **iPhone with Dynamic Island, medium display** (required): `iphone-medium-1206x2622/` 1 to 7
+- **iPhone with Dynamic Island, large display**: `iphone-large-1320x2868/` 1 to 7
 
-Order: 1 title, 2 gameplay, 3 sunset with power-ups, 4 night ride, 5 wardrobe, 6 daily missions. Each is a real in-game capture inside a captioned marketing frame; the captions only describe features that are in the game. You can regenerate them with `node scripts/make-art.mjs` (see README). No iPad screenshots are needed because the app is iPhone-only.
+Order: 1 title, 2 gameplay, 3 level map, 4 sunset level with robot vacuums, 5 night ride with a laser dot, 6 wardrobe, 7 daily missions. Each is a real in-game capture inside a captioned marketing frame; the captions only describe features that are in the game. You can regenerate them with `node scripts/make-art.mjs` (see README). No iPad screenshots are needed because the app is iPhone-only.
 
 ### App Privacy
 
@@ -112,7 +116,7 @@ Already answered in the build: `ITSAppUsesNonExemptEncryption = NO` in Info.plis
 - Contact: your name, phone, email
 - Notes (paste):
 
-> Lazy Fat Cat: Desert Dash is a free, offline arcade game. No account, no ads, no in-app purchases and no network access. Tap Play: a short tutorial explains the controls (tap the left or right side of the screen to change lanes). Dodge the cats, collect fish. The pause button is in the top right; the game also pauses automatically when sent to the background. Cats and trophies unlock through play. "Fish" are an in-game reward earned only by playing. They buy cosmetic hats and skateboards and an optional "continue" after a crash. They cannot be bought with real money and have no cash value. Daily missions and the daily treat are offline and use the device clock. All art is drawn by the game's code and all audio is synthesised at runtime.
+> Lazy Fat Cat: Desert Dash is a free, offline arcade game. No account, no ads, no in-app purchases and no network access. Tap Levels to pick a level (level 1 is open; each finished level unlocks the next) or Endless for a score run. On the first Endless run a short tutorial explains the controls (tap the left or right side of the screen to change lanes). Dodge the cats, collect fish. The pause button is in the top right; the game also pauses automatically when sent to the background. Cats and trophies unlock through play. "Fish" are an in-game reward earned only by playing. They buy cosmetic hats and skateboards and an optional "continue" after a crash. They cannot be bought with real money and have no cash value. Daily missions and the daily treat are offline and use the device clock. Settings → Chill mode makes the game slower and gives extra lives if a reviewer wants to see later levels quickly. All art is drawn by the game's code and all audio is synthesised at runtime.
 
 ## 3. How v1 addresses the review guidelines
 
@@ -121,10 +125,10 @@ Already answered in the build: `ITSAppUsesNonExemptEncryption = NO` in Info.plis
 | 2.1 App completeness | No placeholder text, no beta/test wording, every button works, no dev-only error screens. `npm run check` guards the obvious ones. Bot playtests ran 200 seconds with no errors and flat memory. |
 | 2.3 Accurate metadata | Screenshots are real in-game captures with captions; description only claims what exists. |
 | 3.1.1 In-app purchase | None. The fish currency is earned only by playing and cannot be bought, so no IAP rules apply. |
-| 2.5.1 / 4.2 Minimum functionality, not a "web wrapper" | Fully offline game with native haptics, native status bar and splash handling, auto-pause on backgrounding, safe-area aware layout, no browser UI, no scrolling or zooming, real progression (9 cats, 13 hats, 7 boards bought with earned fish, 15 trophies, daily missions, daily treat streak). |
+| 2.5.1 / 4.2 Minimum functionality, not a "web wrapper" | Fully offline game with native haptics, native status bar and splash handling, auto-pause on backgrounding, safe-area aware layout, no browser UI, no scrolling or zooming, real progression (24 levels with star ratings, 9 cats, 15 hats, 10 boards earned with fish or stars, 19 trophies, daily missions, daily treat streak). |
 | 4.1 / 5.2 Copycats and IP | Original concept, names and art; procedural art and synth audio; licences in CREDITS.md. The old prototype art in `design/legacy-art/` is not shipped. |
 | 5.1.1 / 5.1.2 Privacy | No data collected; PrivacyInfo.xcprivacy declares no tracking and no collected data; in-app Privacy screen; hosted privacy policy; Reset progress option. |
-| Accessibility | Menus are real buttons with labels for VoiceOver; no text smaller than 14px, most 16px or larger; colour contrast at least 4.5:1 on menus; reduce-motion setting (defaults to the system setting) turns off screen shake, flashes and menu animations; sound and vibration can be turned off. |
+| Accessibility | Chill mode (slower, more space, extra lives); hazard rings mark every obstacle by shape, not only colour; VoiceOver announces level start, lost lives and the finish; all buttons at least 44pt; menus are real buttons with labels for VoiceOver; no text smaller than 14px, most 16px or larger; colour contrast at least 4.5:1 on menus; reduce-motion setting (defaults to the system setting) turns off screen shake, flashes and menu animations; sound and vibration can be turned off. |
 | Devices | iPhone only, portrait only, iOS 16+. Tested layouts from iPhone SE (375×667) to 6.9-inch (440×956). On iPad it runs in iPhone compatibility mode, which App Review also checks: it works there because the layout scales to any portrait size. |
 
 ## 4. Device checklist (do this on a real iPhone before each submission)

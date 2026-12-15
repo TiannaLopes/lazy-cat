@@ -30,6 +30,8 @@
     { id: "tophat", name: "Top Hat", price: 450 },
     { id: "wizard", name: "Wizard Hat", price: 600 },
     { id: "crown", name: "Royal Crown", price: 900 },
+    { id: "cucumber", name: "Face Your Fears", stars: 6 },
+    { id: "halo", name: "Angel (Allegedly)", stars: 40 },
   ];
 
   const BOARDS = [
@@ -40,6 +42,9 @@
     { id: "grape", name: "Starry Grape", price: 300 },
     { id: "rainbow", name: "Rainbow", price: 500 },
     { id: "gold", name: "Golden Deck", price: 1000 },
+    { id: "pickle", name: "Pickle Plank", stars: 15 },
+    { id: "laser", name: "Laser Deck", stars: 28 },
+    { id: "galaxy", name: "Galaxy Deck", stars: 60 },
   ];
 
   const ACHIEVEMENTS = [
@@ -57,8 +62,57 @@
     { id: "shopper", name: "Dressed to Nap", desc: "Buy a hat and a board", test: (s) => s.ownedHats.length > 1 && s.ownedBoards.length > 1 },
     { id: "missions_3", name: "Busy Cat", desc: "Finish all 3 daily missions in a day", test: (s) => s.missions && s.missions.bonusClaimed },
     { id: "streak_7", name: "Creature of Habit", desc: "Reach a 7-day treat streak", test: (s) => s.streak >= 7 },
+    { id: "level8", name: "Parade Crasher", desc: "Beat the Chonk Parade (level 8)", test: (s) => (s.levelStars[8] || 0) > 0 },
+    { id: "level24", name: "You Know What You Did", desc: "Beat the Vet Appointment (level 24)", test: (s) => (s.levelStars[24] || 0) > 0 },
+    { id: "stars36", name: "Star Napper", desc: "Earn 36 level stars", test: (s) => Object.values(s.levelStars).reduce((a, b) => a + b, 0) >= 36 },
+    { id: "laser", name: "Got It! (Didn't)", desc: "Catch 3 laser dots in one run", test: (_s, r) => r && r.lasers >= 3 },
     { id: "wardrobe", name: "Fashion Cat", desc: "Unlock every cat", test: (s) => s.unlockedSkins.length >= SKINS.length },
   ];
+
+
+  /*
+   * Adventure levels. Each is a fixed ride to a "nap spot" finish line.
+   * len: seconds of riding. d: difficulty at the start and end (0..1.2).
+   * mix: hazard weights. extra: special spawns. fish: fish needed for the 2nd star.
+   * The 3rd star is for finishing without losing a paw (a life).
+   */
+  const WORLDS = [
+    { id: 1, name: "Sunny Stretch", time: "day" },
+    { id: 2, name: "Golden Hour", time: "sunset" },
+    { id: 3, name: "Starry Night", time: "night" },
+  ];
+  const L = (n, name, quip, len, d0, d1, mix, fish, extra = {}) => ({ n, name, quip, len, d: [d0, d1], mix, fish, world: Math.ceil(n / 8), ...extra });
+  const LEVELS = [
+    L(1, "Monday", "Ugh. Fine. One short ride.", 30, 0, 0.12, { cat: 1 }, 8, { trails: 0.25 }),
+    L(2, "Snack Run", "The fish won't eat themselves. Well. They might.", 34, 0.05, 0.2, { cat: 1 }, 22, { trails: 0.45 }),
+    L(3, "Cactus Garden", "Pointy. Rude. Very photogenic.", 38, 0.1, 0.3, { cat: 1, cactus: 1 }, 12),
+    L(4, "If It Fits", "Boxes everywhere. You know what to do.", 40, 0.15, 0.35, { cat: 1, cactus: 0.5 }, 14, { power: ["box"], powerEvery: 7 }),
+    L(5, "Tumble Town", "The tumbleweeds have places to be.", 42, 0.2, 0.4, { cat: 1, tumbleweed: 0.8 }, 14),
+    L(6, "Cucumber Alert", "Nobody warned you about the cucumbers.", 44, 0.25, 0.45, { cat: 1, cucumber: 1 }, 15),
+    L(7, "Robo Rodeo", "The vacuum has a passenger. He's thrilled.", 46, 0.3, 0.5, { cat: 1, vacuum: 0.8, cactus: 0.4 }, 16),
+    L(8, "Boss: Chonk Parade", "The parade waits for no cat.", 55, 0.35, 0.55, { cat: 0.6, mega: 1.2 }, 18, { boss: true }),
+    L(9, "Laser Pointer", "It's right there. It's always right there.", 46, 0.35, 0.55, { cat: 1, cactus: 0.5 }, 16, { lasers: 0.35 }),
+    L(10, "Golden Snacks", "Sunset fish taste fancier. Scientifically.", 48, 0.4, 0.6, { cat: 1, tumbleweed: 0.5 }, 26, { trails: 0.45 }),
+    L(11, "Pickle Panic", "Cucumbers, but in a hurry.", 50, 0.45, 0.65, { cat: 0.8, cucumber: 1, tumbleweed: 0.4 }, 18),
+    L(12, "Zoomies Hour", "Unexplained burst of energy at 6pm.", 50, 0.45, 0.7, { cat: 1, cactus: 0.6 }, 18, { power: ["zoomies"], powerEvery: 9 }),
+    L(13, "Vacuum Convoy", "Every robot in town. Every smug cat.", 52, 0.5, 0.72, { cat: 0.6, vacuum: 1.2 }, 18),
+    L(14, "Catnip Fields", "Purely for research.", 52, 0.5, 0.75, { cat: 1, cactus: 0.6, tumbleweed: 0.4 }, 30, { power: ["catnip"], powerEvery: 9 }),
+    L(15, "Desert Gauntlet", "A little of everything. Mostly regret.", 55, 0.55, 0.8, { cat: 1, cactus: 0.6, cucumber: 0.5, vacuum: 0.5, tumbleweed: 0.5 }, 20, { lasers: 0.2 }),
+    L(16, "Boss: Bath Time", "Run. Just run.", 62, 0.6, 0.85, { cat: 0.5, mega: 0.8, cucumber: 0.8, tumbleweed: 0.6 }, 22, { boss: true }),
+    L(17, "Night Shift", "Cats are nocturnal. Allegedly.", 50, 0.6, 0.85, { cat: 1, cactus: 0.6 }, 20),
+    L(18, "3 AM Zoomies", "Nobody knows why. Least of all you.", 52, 0.65, 0.9, { cat: 1, tumbleweed: 0.6 }, 20, { power: ["zoomies"], powerEvery: 8 }),
+    L(19, "Laser Disco", "So many dots. So little dignity.", 54, 0.65, 0.92, { cat: 1, cucumber: 0.6 }, 22, { lasers: 0.5 }),
+    L(20, "Robot Uprising", "The vacuums have formed a union.", 56, 0.7, 0.95, { cat: 0.5, vacuum: 1.4, cactus: 0.5 }, 22),
+    L(21, "Moonlit Snacks", "A midnight snack is still a snack.", 56, 0.7, 0.98, { cat: 1, mega: 0.4, tumbleweed: 0.5 }, 34, { trails: 0.45 }),
+    L(22, "Cucumber Kingdom", "They were never just vegetables.", 58, 0.75, 1, { cat: 0.6, cucumber: 1.4, vacuum: 0.5 }, 24),
+    L(23, "The Long Nap Home", "So close to the sofa you can smell it.", 64, 0.85, 1.15, { cat: 1, cactus: 0.6, cucumber: 0.6, vacuum: 0.6, tumbleweed: 0.6, mega: 0.4 }, 26, { lasers: 0.2 }),
+    L(24, "Boss: Vet Appointment", "You know what you did.", 72, 0.95, 1.3, { cat: 0.7, mega: 1, cucumber: 0.8, vacuum: 0.8, tumbleweed: 0.6 }, 28, { boss: true }),
+  ];
+  LEVELS.forEach((lv) => {
+    lv.time = WORLDS[lv.world - 1].time;
+    // Fish for the 2nd star: tuned from bot playtests to need some deliberate fish hunting.
+    if (lv.n > 1) lv.fish = Math.round(lv.len * ((lv.trails || 0) >= 0.4 ? 0.85 : 0.55) * (1 + 0.35 * (lv.world - 1)));
+  });
 
   /* Daily missions. `stat` names a field of the run summary; `today` sums over the day. */
   const MISSION_POOL = [
@@ -104,6 +158,65 @@
     ACHIEVEMENTS,
     STREAK_REWARDS,
     MISSION_BONUS,
+    LEVELS,
+    WORLDS,
+
+    level(n) {
+      return LEVELS[n - 1] || null;
+    },
+    totalStars() {
+      return Object.values(Save.data.levelStars).reduce((a, b) => a + b, 0);
+    },
+    levelUnlocked(n) {
+      return n === 1 || (Save.data.levelStars[n - 1] || 0) > 0;
+    },
+    /** Star prizes are hats and boards that unlock at a star total. */
+    starPrizes() {
+      return [...HATS.filter((h) => h.stars).map((h) => ({ ...h, kind: "hat" })), ...BOARDS.filter((b) => b.stars).map((b) => ({ ...b, kind: "board" }))]
+        .sort((a, b) => a.stars - b.stars);
+    },
+    nextPrize() {
+      const t = this.totalStars();
+      return this.starPrizes().find((p) => p.stars > t) || null;
+    },
+    grantStarPrizes() {
+      const t = this.totalStars();
+      const fresh = [];
+      this.starPrizes().forEach((p) => {
+        const owned = p.kind === "hat" ? Save.data.ownedHats : Save.data.ownedBoards;
+        if (t >= p.stars && !owned.includes(p.id)) {
+          owned.push(p.id);
+          fresh.push(p);
+        }
+      });
+      return fresh;
+    },
+
+    /**
+     * Records a finished (or failed) level. run adds { completed, pawsLost }.
+     * Returns { stars, prevStars, reward, prizes, ...recordRun result }.
+     */
+    recordLevel(n, run) {
+      const lv = this.level(n);
+      const s = Save.data;
+      const prevStars = s.levelStars[n] || 0;
+      let stars = 0;
+      if (run.completed) {
+        stars = 1 + (run.fish >= lv.fish ? 1 : 0) + (run.pawsLost === 0 ? 1 : 0);
+      }
+      let reward = 0;
+      if (run.completed) {
+        if (!prevStars) reward += 20 + n * 5;
+        reward += Math.max(0, stars - prevStars) * 15;
+        if (stars > prevStars) s.levelStars[n] = stars;
+        if (n < LEVELS.length) s.lastLevel = Math.max(s.lastLevel, n + 1);
+        this.addFish(reward);
+      }
+      const prizes = this.grantStarPrizes();
+      const base = this.recordRun(run);
+      base.fishEarned += reward;
+      return { ...base, stars, prevStars, reward, prizes, newBest: false, newDailyBest: false };
+    },
 
     skin(id) {
       return SKINS.find((s) => s.id === id) || SKINS[0];
@@ -124,7 +237,7 @@
       const list = kind === "hat" ? HATS : BOARDS;
       const owned = kind === "hat" ? Save.data.ownedHats : Save.data.ownedBoards;
       const item = list.find((i) => i.id === id);
-      if (!item || owned.includes(id) || Save.data.wallet < item.price) return false;
+      if (!item || item.price === undefined || owned.includes(id) || Save.data.wallet < item.price) return false;
       Save.data.wallet -= item.price;
       owned.push(id);
       this.checkAchievements(null);
@@ -234,8 +347,11 @@
       s.totalNearMisses += run.nearMisses;
       s.bestCombo = Math.max(s.bestCombo, run.maxMultiplier);
       s.longestRunSec = Math.max(s.longestRunSec, Math.floor(run.seconds));
-      s.best = Math.max(s.best, run.score);
-      s.daily.best = Math.max(s.daily.best, run.score);
+      // Endless runs set the best scores; adventure levels have their own stars.
+      if (!run.level) {
+        s.best = Math.max(s.best, run.score);
+        s.daily.best = Math.max(s.daily.best, run.score);
+      }
       this.addFish(run.fish);
 
       const missions = this.updateMissions(run);
@@ -251,8 +367,8 @@
       const newAchievements = this.checkAchievements(run);
       Save.persist();
       return {
-        newBest: run.score > prevBest && run.score > 0,
-        newDailyBest: run.score > prevDaily && run.score > 0,
+        newBest: !run.level && run.score > prevBest && run.score > 0,
+        newDailyBest: !run.level && run.score > prevDaily && run.score > 0,
         newSkins,
         newAchievements,
         missions,

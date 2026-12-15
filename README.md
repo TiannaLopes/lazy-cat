@@ -24,12 +24,13 @@ Open **http://localhost:8080**. Use a phone-sized window (or your browser's devi
 
 ## What's in the game
 
-- Easy first 30 seconds, then rising speed, two-lane blocks, cacti and drifting tumbleweeds. There is always an open lane.
-- Fish build a combo; every 5 in a row raises the multiplier (up to x5). Fish trails reward staying in a lane.
-- Near-miss bonus for dodging at the last moment.
-- Power-ups: **box shield** (absorbs one bonk) and **catnip magnet** (pulls fish to you).
-- Best score, daily best, 8 unlockable cats, 11 trophies.
-- First-run tutorial, pause with a 3-2-1 resume countdown, haptics, music and sound toggles, reduce-motion option.
+- **Levels**: 24 levels in 3 worlds (day, sunset, night), each a ride to a "nap spot" finish. 3 paws (lives) per level, up to 3 stars (finish, fish goal, no paws lost), and boss levels 8, 16 and 24. Level data lives in `web/js/progress.js`.
+- **Endless**: rising speed with new hazards over time and the day → sunset → night cycle; best and daily best scores.
+- Hazards: napping cats, two-lane Mega Chonks, cacti, tumbleweeds, cucumbers, and cats riding robot vacuums that change lanes. Laser dots dart between lanes for bonus points.
+- Fish combo multiplier up to x5, near-miss bonus, power-ups (box shield, catnip magnet, Zoomies).
+- Fish wallet and wardrobe: 9 cats, hats and boards bought with fish, plus star-prize items unlocked by level stars.
+- Daily missions, daily treat streak, 19 trophies, cat "thoughts" during runs.
+- Accessibility: Chill mode, hazard rings, VoiceOver labels and announcements, reduce motion, 44pt touch targets.
 
 ## Project layout
 

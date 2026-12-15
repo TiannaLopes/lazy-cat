@@ -5,7 +5,7 @@
  */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const PANELS = ["menu-panel", "treat-panel", "pause-panel", "continue-panel", "gameover-panel", "skins-panel", "missions-panel", "trophies-panel", "settings-panel", "privacy-panel", "credits-panel"];
+  const PANELS = ["menu-panel", "treat-panel", "pause-panel", "continue-panel", "gameover-panel", "skins-panel", "missions-panel", "trophies-panel", "settings-panel", "privacy-panel", "credits-panel", "levels-panel", "level-panel", "result-panel"];
   const CONTINUE_SECONDS = 5;
   const MAX_CONTINUES = 2;
 
@@ -33,6 +33,9 @@
       const fishUrl = Art.paintFishCanvas(1.5).toDataURL("image/png");
       document.querySelectorAll(".fish-ic").forEach((img) => { img.src = fishUrl; });
       this.fishUrl = fishUrl;
+      this.starUrl = Art.starDataUrl("#ffd43b", 1);
+      this.starOffUrl = Art.starDataUrl("#e9dccd", 1);
+      document.querySelectorAll(".star-ic").forEach((img) => { img.src = this.starUrl; });
 
       const click = (id, fn) => $(id).addEventListener("click", () => {
         Sfx.unlock();
@@ -41,11 +44,17 @@
       });
 
       click("start-btn", () => this.startRun());
+      click("adventure-btn", () => this.openLevels());
+      click("level-go", () => this.startRun(false, this.pickedLevel));
+      click("level-back", () => this.openLevels());
+      click("result-next", () => this.openLevel(Math.min(Progress.LEVELS.length, this.pickedLevel + 1)));
+      click("result-retry", () => this.startRun(false, this.pickedLevel));
+      click("result-map", () => this.openLevels());
       click("retry-btn", () => this.startRun());
       click("home-btn", () => this.goHome());
       click("pause-home-btn", () => this.goHome());
       click("resume-btn", () => this.resume());
-      click("restart-btn", () => this.startRun());
+      click("restart-btn", () => this.startRun(false, this.activeLevel || 0));
       click("skins-btn", () => this.openWardrobe());
       click("missions-btn", () => this.openMissions());
       click("trophies-btn", () => this.openTrophies());
@@ -186,6 +195,148 @@
       $("missions-badge").classList.toggle("hidden", !(unseen && left > 0));
       $("missions-badge").textContent = String(left);
       $("missions-btn").setAttribute("aria-label", `Missions, ${left} left today`);
+      const stars = Progress.totalStars();
+      const max = Progress.LEVELS.length * 3;
+      $("adventure-stars").lastChild.textContent = `${stars} / ${max}`;
+      $("adventure-btn").setAttribute("aria-label", `Levels, ${stars} of ${max} stars`);
+      $("endless-sub").textContent = Save.data.best > 0 ? `Best ${Save.data.best.toLocaleString()}` : "How far can you go?";
+    },
+
+    /* ---------------- levels ---------------- */
+    openLevels() {
+      const s = Save.data;
+      const total = Progress.totalStars();
+      $("star-total").textContent = String(total);
+      const prize = Progress.nextPrize();
+      $("next-prize").textContent = prize ? `Next star prize: ${prize.name} at ${prize.stars} stars` : "You've won every star prize!";
+      const list = $("world-list");
+      list.innerHTML = "";
+      Progress.WORLDS.forEach((w) => {
+        const sec = document.createElement("section");
+        sec.className = `world world-${w.time}`;
+        const h = document.createElement("h3");
+        h.textContent = `World ${w.id}: ${w.name}`;
+        const ul = document.createElement("ul");
+        ul.className = "level-grid";
+        Progress.LEVELS.filter((lv) => lv.world === w.id).forEach((lv) => {
+          const open = Progress.levelUnlocked(lv.n);
+          const stars = s.levelStars[lv.n] || 0;
+          const li = document.createElement("li");
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `level-btn${open ? "" : " locked"}${lv.boss ? " boss" : ""}${open && !stars ? " current" : ""}`;
+          b.setAttribute("aria-label", open ? `Level ${lv.n}, ${lv.name}, ${stars} of 3 stars` : `Level ${lv.n}, locked. Finish level ${lv.n - 1} first.`);
+          b.innerHTML = `<span class="level-num">${open ? lv.n : ""}</span><span class="level-stars" aria-hidden="true"></span>`;
+          if (!open) b.querySelector(".level-num").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0110 0v3h1a1 1 0 011 1v9a1 1 0 01-1 1H6a1 1 0 01-1-1v-9a1 1 0 011-1zm2 0h6V7a3 3 0 00-6 0z"/></svg>';
+          const st = b.querySelector(".level-stars");
+          for (let i = 0; i < 3; i += 1) {
+            const im = document.createElement("img");
+            im.alt = "";
+            im.src = i < stars ? this.starUrl : this.starOffUrl;
+            st.append(im);
+          }
+          b.addEventListener("click", () => {
+            Sfx.play("click");
+            if (!open) {
+              Native.haptic("warning");
+              this.toast(`Finish level ${lv.n - 1} first`);
+              return;
+            }
+            this.openLevel(lv.n);
+          });
+          li.append(b);
+          ul.append(li);
+        });
+        sec.append(h, ul);
+        list.append(sec);
+      });
+      this.returnTo = "menu-panel";
+      this.show("levels-panel");
+      const cur = list.querySelector(".level-btn.current");
+      if (cur) cur.scrollIntoView({ block: "center" });
+    },
+
+    openLevel(n) {
+      if (!Progress.levelUnlocked(n)) {
+        this.openLevels();
+        return;
+      }
+      const lv = Progress.level(n);
+      this.pickedLevel = n;
+      const stars = Save.data.levelStars[n] || 0;
+      $("level-title").textContent = lv.boss ? `Level ${n} · Boss` : `Level ${n}`;
+      $("level-name").textContent = lv.name.replace(/^Boss: /, "");
+      $("level-quip").textContent = lv.quip;
+      this.renderGoals($("level-goals"), lv, [stars >= 1, stars >= 2, stars >= 3]);
+      const NEW = { 6: "New: cucumbers. Do not panic. (Panic.)", 7: "New: robot vacuums change lanes.", 9: "New: laser dots dart between lanes. Bonus points!" };
+      $("level-new").textContent = NEW[n] || "";
+      $("level-new").classList.toggle("hidden", !NEW[n]);
+      this.show("level-panel");
+    },
+
+    renderGoals(ul, lv, got) {
+      ul.innerHTML = "";
+      const paws = Save.data.settings.chill ? 5 : 3;
+      [`Reach the nap spot`, `Grab ${lv.fish} fish`, `Don't lose a paw (you have ${paws})`].forEach((txt, i) => {
+        const li = document.createElement("li");
+        li.className = got[i] ? "got" : "";
+        const im = document.createElement("img");
+        im.alt = "";
+        im.src = got[i] ? this.starUrl : this.starOffUrl;
+        const sp = document.createElement("span");
+        sp.textContent = txt;
+        li.setAttribute("aria-label", `${txt}${got[i] ? ", done" : ""}`);
+        li.append(im, sp);
+        ul.append(li);
+      });
+    },
+
+    showLevelResult(r) {
+      const lv = r.level;
+      const won = r.completed;
+      $("result-title").textContent = won ? (r.stars === 3 ? "Purrfect!" : "Nap time!") : "So close!";
+      $("result-reason").textContent = won ? lv.quip : r.reason;
+      const got = [won, won && r.fish >= lv.fish, won && r.pawsLost === 0];
+      this.renderGoals($("result-goals"), lv, got);
+      const box = $("result-stars");
+      box.innerHTML = "";
+      box.setAttribute("aria-label", `${r.stars} of 3 stars`);
+      for (let i = 0; i < 3; i += 1) {
+        const im = document.createElement("img");
+        im.alt = "";
+        im.src = i < r.stars ? this.starUrl : this.starOffUrl;
+        if (i < r.stars) {
+          im.className = "pop";
+          im.style.animationDelay = `${0.25 + i * 0.3}s`;
+          setTimeout(() => this.current === "result-panel" && Sfx.play("fish", i * 3), 250 + i * 300);
+        }
+        box.append(im);
+      }
+      $("result-score").textContent = r.score.toLocaleString();
+      $("result-fish").textContent = String(r.fishEarned);
+      const card = $("prize-card");
+      if (r.prizes.length) {
+        const p = r.prizes[0];
+        const s = Save.data;
+        $("prize-img").src = p.kind === "hat" ? this.preview(s.selectedSkin, p.id, s.selectedBoard) : this.preview(s.selectedSkin, s.selectedHat, p.id);
+        $("prize-name").textContent = r.prizes.map((x) => x.name).join(", ");
+        card.classList.remove("hidden");
+      } else card.classList.add("hidden");
+      const ul = $("result-unlocks");
+      ul.innerHTML = "";
+      [...r.newSkins.map((k) => `New cat: ${k.name}`), ...r.newAchievements.map((a) => `Trophy: ${a.name}`), ...r.missions.completed.map((m) => `Mission done: ${m.text}`)].forEach((t) => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        ul.append(li);
+      });
+      ul.classList.toggle("hidden", !ul.children.length);
+      const hasNext = won && lv.n < Progress.LEVELS.length;
+      $("result-next").classList.toggle("hidden", !hasNext);
+      $("result-retry").className = hasNext ? "secondary" : "primary";
+      $("result-retry").textContent = won ? "Replay" : "Try again";
+      if (won) Native.haptic("success");
+      this.returnTo = "result-panel";
+      this.show("result-panel");
     },
 
     /* ---------------- daily treat ---------------- */
@@ -255,6 +406,7 @@
           img = this.preview(s.selectedSkin, s.selectedHat, item.id);
           hint = owned ? (selected ? "Riding" : "Tap to ride") : "";
         }
+        const prize = !owned && item.stars !== undefined;
         const canAfford = !owned && item.price !== undefined && s.wallet >= item.price;
         const li = document.createElement("li");
         const btn = document.createElement("button");
@@ -262,6 +414,7 @@
         btn.className = `skin-card${owned ? "" : " locked"}${selected ? " selected" : ""}${canAfford ? " affordable" : ""}`;
         btn.setAttribute("aria-pressed", String(selected));
         let label = owned ? `${item.name}${selected ? ", selected" : ""}` : this.tab === "cats" ? `${item.name}, locked. ${item.hint}` : `${item.name}, costs ${item.price} fish${canAfford ? "" : ", not enough fish yet"}`;
+        if (prize) label = `${item.name}, star prize. Unlocks at ${item.stars} level stars.`;
         btn.setAttribute("aria-label", label);
         const im = document.createElement("img");
         im.src = img;
@@ -271,7 +424,11 @@
         name.textContent = owned || this.tab !== "cats" ? item.name : "???";
         const foot = document.createElement("span");
         foot.className = "skin-hint";
-        if (!owned && this.tab !== "cats") {
+        if (prize) {
+          foot.className = "price-tag star-tag";
+          foot.innerHTML = `<img alt="">${item.stars}`;
+          foot.querySelector("img").src = this.starUrl;
+        } else if (!owned && this.tab !== "cats") {
           foot.className = "price-tag";
           foot.innerHTML = `<img alt="">${item.price}`;
           foot.querySelector("img").src = this.fishUrl;
@@ -291,6 +448,11 @@
         if (this.tab === "cats") {
           Native.haptic("warning");
           this.toast(item.hint);
+          return;
+        }
+        if (item.stars !== undefined) {
+          Native.haptic("warning");
+          this.toast(`Earn ${item.stars} level stars to unlock`);
           return;
         }
         const kind = this.tab === "hats" ? "hat" : "board";
@@ -361,15 +523,20 @@
     },
 
     /* ---------------- run flow ---------------- */
-    startRun(tutorial = false) {
+    startRun(tutorial = false, level = 0) {
       const w = this.world();
       if (!w) return;
+      this.activeLevel = level;
+      if (level) {
+        this.pickedLevel = level;
+        Save.data.lastLevel = Math.max(Save.data.lastLevel || 1, level);
+      }
       Sfx.unlock();
       this.clearCountdown();
       this.clearContinue();
       this.paused = false;
       this.hideOverlay();
-      w.scene.restart({ mode: "play", tutorial });
+      w.scene.restart({ mode: "play", tutorial, level });
     },
 
     goHome() {
@@ -394,6 +561,7 @@
       if (this.paused) return;
       this.paused = true;
       w.scene.pause();
+      if (w.hud) w.hud.setVisible(false);
       Sfx.stopMusic();
       this.setPauseVisible(false);
       this.show("pause-panel");
@@ -403,6 +571,7 @@
       const w = this.world();
       if (!w) return;
       this.hideOverlay();
+      if (w.hud) w.hud.setVisible(true);
       let n = 3;
       const el = $("countdown");
       const tick = () => {
@@ -594,6 +763,13 @@
       };
       el.classList.remove("landed");
       this.countUp = requestAnimationFrame(step);
+    },
+
+    /** Speaks a short message to VoiceOver without showing anything. */
+    announce(msg) {
+      const el = $("sr-status");
+      el.textContent = "";
+      setTimeout(() => { el.textContent = msg; }, 50);
     },
 
     toast(msg) {

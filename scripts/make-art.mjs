@@ -166,10 +166,11 @@ const SIZES = [
 const SHOTS = [
   { id: "1-title", caption: ["Skate past", "sleepy chonks!"], bg: ["#4fa8dc", "#9ad8f2"] },
   { id: "2-play", caption: ["Dodge. Dash.", "Grab the fish!"], bg: ["#ff9a4d", "#ffd27a"] },
-  { id: "3-sunset", caption: ["Power-ups", "& combo streaks"], bg: ["#7b4bb7", "#f2777a"] },
-  { id: "4-night", caption: ["Ride from noon", "to starry night"], bg: ["#1d2a63", "#4a5fa8"] },
-  { id: "5-wardrobe", caption: ["9 cats, 13 hats,", "7 skateboards"], bg: ["#2b9348", "#8ce99a"] },
-  { id: "6-missions", caption: ["Daily missions", "& treats"], bg: ["#e8590c", "#ffa94d"] },
+  { id: "3-levels", caption: ["24 levels,", "3 boss rides"], bg: ["#e8590c", "#ffc078"] },
+  { id: "4-sunset", caption: ["Beware: smug cats", "on robot vacuums"], bg: ["#7b4bb7", "#f2777a"] },
+  { id: "5-night", caption: ["Chase laser dots", "till the stars come out"], bg: ["#1d2a63", "#4a5fa8"] },
+  { id: "6-wardrobe", caption: ["Win hats", "& skateboards"], bg: ["#2b9348", "#8ce99a"] },
+  { id: "7-missions", caption: ["Daily missions", "& treats"], bg: ["#f08c00", "#ffd43b"] },
 ];
 
 async function captureRaw() {
@@ -186,6 +187,10 @@ async function captureRaw() {
     Save.data.selectedBoard = "cherry";
     Save.data.achievements = { first_run: "x", fish_10: "x", combo_5: "x", near_10: "x", shield_save: "x" };
     Save.data.missionsSeen = Save.todayKey();
+    const stars = [3, 3, 2, 3, 3, 2, 3, 3, 1, 3, 2, 3];
+    stars.forEach((n, i) => { Save.data.levelStars[i + 1] = n; });
+    Save.data.ownedHats.push("cucumber");
+    Save.data.ownedBoards.push("pickle");
     Save.persist();
   };
   const { ctx, page } = await bootPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, setup);
@@ -220,32 +225,52 @@ async function captureRaw() {
     w.currentLane = 0;
     w.player.x = w.laneX(0, w.playerY);
     cfg.items.forEach(([kind, lane, t, extra]) => w.addObstacle(kind, lane, { t, ...(extra || {}) }));
+    if (cfg.think) w.think(cfg.think);
   };
   await stage(compose, {
-    elapsed: 40, score: 3120, fish: 18, combo: 12, mult: 3,
-    items: [["cat", 1, 0.84], ["cat", -1, 0.56], ["cactus", 1, 0.34], ["fish", 0, 0.6], ["fish", 0, 0.68], ["fish", 0, 0.76], ["tumbleweed", -1, 0.22, { from: 0 }]],
+    elapsed: 75, score: 3120, fish: 18, combo: 12, mult: 3,
+    items: [["cat", 1, 0.84], ["cucumber", -1, 0.62], ["cactus", 1, 0.4], ["fish", 0, 0.6], ["fish", 0, 0.68], ["fish", 0, 0.76], ["tumbleweed", -1, 0.22, { from: 0 }], ["cat", 0, 0.14]],
   });
   await grab("2-play");
-  await stage(compose, {
-    elapsed: 112, score: 9840, fish: 41, combo: 22, mult: 5, shield: true,
-    items: [["mega", -1, 0.62, { lanes: [-1, 0] }], ["catnip", 1, 0.5], ["fish", 1, 0.74], ["cat", 0, 0.28], ["zoomies", -1, 0.2]],
-  });
-  await grab("3-sunset");
-  await stage(compose, {
-    elapsed: 150, score: 16420, fish: 63, combo: 8, mult: 2, zoom: true,
-    items: [["cat", 1, 0.78], ["cat", -1, 0.48], ["fish", 0, 0.62], ["fish", 0, 0.7], ["cactus", 1, 0.3]],
-  });
-  await grab("4-night");
 
-  await page.evaluate(() => {
-    lazyCatGame.scene.getScene("WorldScene").scene.resume();
-    UI.goHome();
+  const home = async () => {
+    await page.evaluate(() => {
+      lazyCatGame.scene.getScene("WorldScene").scene.resume();
+      UI.goHome();
+    });
+    await page.waitForTimeout(700);
+  };
+  await home();
+  await page.tap("#adventure-btn", { force: true });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => document.querySelector("#levels-panel").scrollTo(0, 0));
+  await page.waitForTimeout(200);
+  await grab("3-levels");
+
+  await page.evaluate(() => UI.startRun(false, 13));
+  await page.waitForTimeout(2200);
+  await stage(compose, {
+    elapsed: 31, score: 4980, fish: 21, combo: 9, mult: 2, shield: true,
+    items: [["vacuum", 1, 0.66, { from: 0 }], ["cat", -1, 0.7], ["fish", 0, 0.58], ["fish", 0, 0.66], ["vacuum", -1, 0.36, { from: 0 }], ["catnip", 1, 0.3], ["cat", 0, 0.18]],
   });
-  await page.waitForTimeout(600);
+  await page.evaluate(() => { const w = lazyCatGame.scene.getScene("WorldScene"); w.paws = 2; w.lastHud = {}; w.updateHud(); });
+  await grab("4-sunset");
+
+  await home();
+  await page.tap("#start-btn", { force: true });
+  await page.waitForTimeout(400);
+  await stage(compose, {
+    elapsed: 150, score: 16420, fish: 63, combo: 8, mult: 2,
+    think: "Judging you. Lovingly.",
+    items: [["cat", 1, 0.72], ["laser", 0, 0.6], ["mega", -1, 0.3, { lanes: [-1, 0] }], ["fish", 1, 0.5], ["fish", 1, 0.58], ["cactus", 1, 0.18]],
+  });
+  await grab("5-night");
+
+  await home();
   await page.tap("#skins-btn");
   await page.tap('.tab[data-tab="hats"]');
   await page.waitForTimeout(600);
-  await grab("5-wardrobe");
+  await grab("6-wardrobe");
   await page.tap("#skins-panel .back-btn");
   await page.evaluate(() => {
     const list = Save.data.missions.list;
@@ -256,7 +281,7 @@ async function captureRaw() {
   });
   await page.tap("#missions-btn");
   await page.waitForTimeout(600);
-  await grab("6-missions");
+  await grab("7-missions");
   await ctx.close();
   return shots;
 }

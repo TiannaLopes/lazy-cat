@@ -30,6 +30,8 @@
       missionsSeen: "",
       lastTreat: "",
       streak: 0,
+      levelStars: {},
+      lastLevel: 1,
       achievements: {},
       tutorialDone: false,
       settings: {
@@ -38,6 +40,8 @@
         haptics: true,
         reducedMotion: prefersReducedMotion(),
         controls: "tap",
+        chill: false,
+        markers: true,
       },
     };
   }

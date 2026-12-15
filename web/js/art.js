@@ -397,6 +397,9 @@
     wood: { deck: "#b07a45", trim: "#e7c59a", wheel: "#f4e3c1", wood: true },
     rainbow: { deck: "#ff6b6b", trim: "#ffffff", wheel: "#ffffff", rainbow: true },
     gold: { deck: "#f6c344", trim: "#fff3c4", wheel: "#2f2c38", shine: true },
+    laser: { deck: "#2b2d42", trim: "#ff4d6d", wheel: "#ff4d6d", laser: true },
+    pickle: { deck: "#6a994e", trim: "#d8f3a6", wheel: "#f2e8cf", pickle: true },
+    galaxy: { deck: "#3c1874", trim: "#c8b6ff", wheel: "#ffe066", stars: true, galaxy: true },
   };
 
   function drawBoard(x, b) {
@@ -440,6 +443,38 @@
             d.bezierCurveTo(40, 125 + i * 3, 70, 131 + i * 3, 112, 127 + i * 3);
             d.stroke();
           }
+        }
+        if (b.galaxy) {
+          const gg = d.createLinearGradient(6, 0, 114, 0);
+          gg.addColorStop(0, "#3c1874");
+          gg.addColorStop(0.5, "#6930c3");
+          gg.addColorStop(1, "#1b1b3a");
+          d.fillStyle = gg;
+          d.fillRect(6, 122, 108, 14);
+          d.fillStyle = "#ffe066";
+          [18, 40, 63, 88, 104].forEach((sx, i) => {
+            d.beginPath();
+            d.arc(sx, 127 + (i % 2) * 5, 1.8, 0, Math.PI * 2);
+            d.fill();
+          });
+        }
+        if (b.laser) {
+          d.fillStyle = "#ff4d6d";
+          d.fillRect(6, 128, 108, 2.4);
+          d.fillStyle = "rgba(255,77,109,0.35)";
+          d.fillRect(6, 126, 108, 6);
+          d.fillStyle = "#ff4d6d";
+          d.beginPath();
+          d.arc(96, 129, 3.4, 0, Math.PI * 2);
+          d.fill();
+        }
+        if (b.pickle) {
+          d.fillStyle = "rgba(216,243,166,0.7)";
+          [16, 34, 52, 70, 88, 104].forEach((sx, i) => {
+            d.beginPath();
+            d.ellipse(sx, 129 + (i % 2 ? 2 : -2), 2.6, 1.6, 0, 0, Math.PI * 2);
+            d.fill();
+          });
         }
         if (b.shine) {
           d.fillStyle = "rgba(255,255,255,0.55)";
@@ -726,6 +761,162 @@
       [[60, 14, "#e63946"], [45, 19, "#3a86ff"], [75, 19, "#2a9d8f"]].forEach(([gx, gy, col]) => shape(x, ellipsePath(gx, gy, 3.6, 3.6), col, [gx - 4, gy - 4, 8, 8], { lw: 1.6, gloss: false }));
     },
   };
+
+  Object.assign(HATS, {
+    halo: (x) => {
+      x.save();
+      x.shadowColor = "rgba(255,224,102,0.9)";
+      x.shadowBlur = 8;
+      x.lineWidth = 6;
+      x.strokeStyle = "#ffd43b";
+      x.beginPath();
+      x.ellipse(60, 2, 24, 7, 0, 0, Math.PI * 2);
+      x.stroke();
+      x.restore();
+      x.lineWidth = 2;
+      x.strokeStyle = INK;
+      x.beginPath();
+      x.ellipse(60, 2, 27.5, 10, 0, 0, Math.PI * 2);
+      x.stroke();
+      x.beginPath();
+      x.ellipse(60, 2, 20.5, 4, 0, 0, Math.PI * 2);
+      x.stroke();
+    },
+    cucumber: (x) => {
+      x.save();
+      x.translate(60, 10);
+      x.rotate(-0.35);
+      drawCucumberShape(x, -30, -9, 60, 18);
+      x.restore();
+    },
+  });
+
+  function drawCucumberShape(x, bx, by, w, h) {
+    shape(x, roundRectPath(bx, by, w, h, h / 2), "#4f8f3a", [bx, by, w, h], {
+      detail: (d) => {
+        d.fillStyle = "rgba(200,240,150,0.55)";
+        for (let i = 0; i < 7; i += 1) {
+          d.beginPath();
+          d.ellipse(bx + w * (0.12 + i * 0.13), by + h * (i % 2 ? 0.35 : 0.62), w * 0.025, h * 0.09, 0, 0, Math.PI * 2);
+          d.fill();
+        }
+        d.fillStyle = "#2f6b22";
+        d.fillRect(bx, by + h * 0.78, w, h * 0.22);
+      },
+    });
+    shape(x, ellipsePath(bx + w - h * 0.25, by + h / 2, h * 0.2, h * 0.32), "#cde8a0", [bx + w - h * 0.45, by, h * 0.4, h], { gloss: false, lw: 1.6 });
+  }
+
+  /* ---------------- level & hazard extras ---------------- */
+  function drawCucumber(x) {
+    contactShadow(x, 50, 64, 40, 7);
+    drawCucumberShape(x, 8, 26, 84, 32);
+    // judging eyes: it knows what it did
+    x.fillStyle = "#ffffff";
+    [[34, 38], [50, 38]].forEach(([ex, ey]) => {
+      x.beginPath();
+      x.ellipse(ex, ey, 6, 7, 0, 0, Math.PI * 2);
+      x.fill();
+      x.lineWidth = 1.8;
+      x.strokeStyle = INK;
+      x.stroke();
+      x.fillStyle = INK;
+      x.beginPath();
+      x.arc(ex + 1.5, ey + 1.5, 2.8, 0, Math.PI * 2);
+      x.fill();
+      x.fillStyle = "#ffffff";
+    });
+    x.lineWidth = 2.2;
+    x.strokeStyle = INK;
+    x.beginPath();
+    x.moveTo(36, 50);
+    x.quadraticCurveTo(42, 46, 48, 50);
+    x.stroke();
+  }
+
+  function drawVacuum(x, coat) {
+    contactShadow(x, 60, 104, 56, 9, 0.4);
+    shape(x, ellipsePath(60, 88, 54, 18), "#495057", [6, 70, 108, 36], { gloss: false });
+    shape(x, ellipsePath(60, 82, 50, 14), "#dee2e6", [10, 68, 100, 28], { gloss: true, lw: 2.6 });
+    shape(x, ellipsePath(60, 80, 10, 3.6), "#51cf66", [50, 76, 20, 8], { gloss: false, lw: 1.6, shade: false });
+    // a smug cat riding along
+    x.save();
+    x.translate(20, 2);
+    x.scale(80 / 140, 80 / 140);
+    drawLoaf(x, coat, 140);
+    x.restore();
+  }
+
+  function drawLaser(x) {
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.18, "rgba(255,77,109,1)");
+    g.addColorStop(0.45, "rgba(255,77,109,0.45)");
+    g.addColorStop(1, "rgba(255,77,109,0)");
+    x.fillStyle = g;
+    x.fillRect(0, 0, 64, 64);
+  }
+
+  function drawWarn(x) {
+    // Hazard ground marker: a ring with a gap pattern so it reads without colour.
+    x.save();
+    x.translate(60, 20);
+    x.scale(1, 0.32);
+    x.lineWidth = 10;
+    x.strokeStyle = "rgba(255,255,255,0.95)";
+    x.beginPath();
+    x.arc(0, 0, 52, 0, Math.PI * 2);
+    x.stroke();
+    x.lineWidth = 7;
+    x.strokeStyle = "#e63946";
+    x.setLineDash([22, 10]);
+    x.beginPath();
+    x.arc(0, 0, 52, 0, Math.PI * 2);
+    x.stroke();
+    x.restore();
+  }
+
+  function drawFinish(x) {
+    const W = 320;
+    [[14, 0], [W - 26, 1]].forEach(([px]) => shape(x, roundRectPath(px, 40, 12, 132, 4), "#f8f9fa", [px, 40, 12, 132], { gloss: false, lw: 2.6 }));
+    shape(x, roundRectPath(4, 18, W - 8, 46, 14), "#ffffff", [4, 18, W - 8, 46], {
+      gloss: false,
+      detail: (d) => {
+        const sq = 11.5;
+        for (let r = 0; r < 4; r += 1) {
+          for (let c = 0; c < 28; c += 1) {
+            if ((r + c) % 2 === 0) {
+              d.fillStyle = INK;
+              d.fillRect(4 + c * sq, 18 + r * sq, sq, sq);
+            }
+          }
+        }
+      },
+    });
+    shape(x, roundRectPath(W / 2 - 86, 4, 172, 50, 18), "#ff7a3d", [W / 2 - 86, 4, 172, 50], {});
+    x.font = "700 30px Fredoka, ui-rounded, sans-serif";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.lineWidth = 6;
+    x.strokeStyle = INK;
+    x.strokeText("NAP SPOT", W / 2, 30);
+    x.fillStyle = "#ffffff";
+    x.fillText("NAP SPOT", W / 2, 30);
+  }
+
+  function drawStar(x, fill) {
+    shape(x, (p) => {
+      for (let i = 0; i < 10; i += 1) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const r = i % 2 ? 13 : 30;
+        const px = 32 + Math.cos(a) * r;
+        const py = 34 + Math.sin(a) * r;
+        if (i) p.lineTo(px, py);
+        else p.moveTo(px, py);
+      }
+      p.closePath();
+    }, fill, [2, 4, 60, 60], { lw: 3.4 });
+  }
 
   /* ---------------- items ---------------- */
   function drawFish(x) {
@@ -1133,8 +1324,8 @@
       }
     }
 
-    const sunX = name === "sunset" ? W * 0.3 : W * 0.74;
-    const sunY = name === "sunset" ? hy * 0.8 : hy * 0.36;
+    const sunX = name === "sunset" ? W * 0.3 : W * 0.8;
+    const sunY = name === "sunset" ? hy * 0.8 : hy * 0.62;
     const sunR = (name === "sunset" ? 46 : 34) * U;
     const glow = x.createRadialGradient(sunX, sunY, sunR * 0.6, sunX, sunY, sunR * 3.6);
     glow.addColorStop(0, rgba(pal.sun, 0.55));
@@ -1338,6 +1529,13 @@
       add("pole", 40, 200, drawPole);
       add("sign", 60, 118, drawSign);
       add("cloud", 112, 60, drawCloud);
+      add("cucumber", 100, 70, drawCucumber);
+      add("vacuum", 120, 112, (x) => drawVacuum(x, "black"));
+      add("vacuum-2", 120, 112, (x) => drawVacuum(x, "tux"));
+      add("laser", 64, 64, drawLaser, 2);
+      add("warn", 120, 40, drawWarn);
+      add("finish", 320, 176, drawFinish);
+      add("star", 64, 66, (x) => drawStar(x, "#ffd43b"));
       add("zzz", 32, 34, (x) => drawGlyph(x, "Z", "#6c63ff", 28));
       add("exclaim", 32, 34, (x) => drawGlyph(x, "!", "#e63946", 30));
       add("dot", 8, 8, (x) => {
@@ -1384,6 +1582,18 @@
     },
     paintBackdropCanvas(geo, name) {
       return paintBackdrop(geo, PALETTES[name], name);
+    },
+    starDataUrl(fill = "#ffd43b", k = 2) {
+      const [c, x] = canvas(64, 66, k);
+      drawStar(x, fill);
+      return c.toDataURL("image/png");
+    },
+    iconDataUrl(name, k = 2) {
+      const sizes = { cucumber: [100, 70, drawCucumber], vacuum: [120, 112, (x) => drawVacuum(x, "black")] };
+      const [w, h, fn] = sizes[name];
+      const [c, x] = canvas(w, h, k);
+      fn(x);
+      return c.toDataURL("image/png");
     },
     paintFishCanvas(k) {
       const [c, x] = canvas(74, 54, k);
