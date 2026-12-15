@@ -124,6 +124,8 @@
       this.player.setScale(this.playerBaseScale);
       this.pw = this.player.width * this.playerBaseScale;
       this.headY = this.playerY - this.player.height * this.playerBaseScale * 0.92;
+      this.beam = this.add.image(0, 0, "beam").setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(6).setVisible(false);
       this.playerGlow = this.add.image(0, 0, "glow-blue").setBlendMode(Phaser.BlendModes.ADD)
         .setDepth(this.depthFor(this.playerY) + 0.4).setVisible(false);
 
@@ -348,6 +350,7 @@
       // Hazards and pickups only take part of the sky tint so they stay easy to see at night.
       this.objTint = lerpColor(0xffffff, this.tint, 0.4);
       const nightness = weights[2];
+      this.nightness = nightness;
       this.clouds.forEach((c) => c.setAlpha(0.95 * (1 - nightness * 0.75)).setTint(this.tint));
       this.player.setTint(lerpColor(0xffffff, this.tint, 0.6));
     }
@@ -369,14 +372,21 @@
       if (this.decorAcc > 0.16) {
         this.decorAcc = 0;
         const side = Math.random() < 0.5 ? -1 : 1;
-        const tex = Phaser.Utils.Array.GetRandom(["rock", "shrub", "shrub", "barrel", "cactus", "rock"]);
-        this.addDecor(tex, side, 1.25 + Math.random() * 1.3, tex === "cactus" ? 0.55 : 0.8);
+        const tex = Phaser.Utils.Array.GetRandom(["rock", "shrub", "shrub", "barrel", "cactus", "rock", "flowers", "flowers", "skull", "cactus"]);
+        const base = tex === "cactus" ? 0.5 + Math.random() * 0.35 : tex === "flowers" ? 0.7 : 0.8;
+        this.addDecor(tex, side, 1.22 + Math.random() * 1.3, base);
       }
       this.poleAcc += step;
       if (this.poleAcc > 0.7) {
         this.poleAcc = 0;
         this.addDecor("pole", 1, 1.22, 0.75);
         if (Math.random() < 0.25) this.addDecor("sign", -1, 1.2, 0.6);
+      }
+      this.billAcc = (this.billAcc || 0) + step;
+      if (this.billAcc > 2.4) {
+        this.billAcc = 0;
+        this.billIdx = ((this.billIdx === undefined ? Math.floor(Math.random() * Art.BILLBOARD_COUNT) : this.billIdx) + 1) % Art.BILLBOARD_COUNT;
+        this.addDecor(`bill-${this.billIdx}`, Math.random() < 0.5 ? -1 : 1, 1.5, 0.95);
       }
 
       for (let i = this.decor.length - 1; i >= 0; i -= 1) {
@@ -681,6 +691,12 @@
         this.player.y = this.playerY + bob;
       }
       this.dust.setPosition(this.player.x, this.playerY);
+      const night = this.mode === "play" ? this.nightness || 0 : 0;
+      this.beam.setVisible(night > 0.05);
+      if (night > 0.05) {
+        const len = (this.playerY - this.horizonY) * 0.62;
+        this.beam.setPosition(this.player.x, this.playerY - this.pw * 0.12).setDisplaySize(this.pw * 2.6, len).setAlpha(night * 0.9);
+      }
       this.dust.emitting = !this.crashed && (this.mode === "menu" || this.running);
 
       const zooming = this.running && this.elapsed < this.zoomUntil;

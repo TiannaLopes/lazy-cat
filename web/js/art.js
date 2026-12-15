@@ -918,6 +918,144 @@
     }, fill, [2, 4, 60, 60], { lw: 3.4 });
   }
 
+  /* ---------------- roadside extras ---------------- */
+  const BILLBOARDS = [
+    ["NAP ZONE", "next 40 miles", "#ff8a3d"],
+    ["FISH", "2 MI →", "#4aa3e8"],
+    ["BEWARE OF", "CUCUMBERS", "#3f9e5a"],
+    ["SLOW", "cats napping", "#ffc300"],
+    ["NO DOGS", "(obviously)", "#e63946"],
+    ["LITTER BOX", "5 MI", "#8f5bd7"],
+  ];
+
+  function drawBillboard(x, [l1, l2, col]) {
+    contactShadow(x, 80, 150, 66, 6, 0.3);
+    [36, 118].forEach((px) => shape(x, roundRectPath(px, 60, 8, 92, 2), "#8a5a32", [px, 60, 8, 92], { gloss: false, lw: 2.4 }));
+    shape(x, roundRectPath(6, 8, 148, 80, 10), "#fff4e0", [6, 8, 148, 80], {
+      gloss: false,
+      detail: (d) => {
+        d.fillStyle = col;
+        d.fillRect(6, 8, 148, 14);
+        d.fillRect(6, 78, 148, 10);
+      },
+    });
+    // a sleepy cat peeking over the top
+    shape(x, (p) => {
+      p.moveTo(112, 12);
+      p.lineTo(114, -2);
+      p.lineTo(122, 6);
+      p.lineTo(132, 6);
+      p.lineTo(140, -2);
+      p.lineTo(142, 12);
+      p.closePath();
+    }, "#f39c4a", [112, -2, 30, 14], { gloss: false, lw: 2.2 });
+    x.strokeStyle = INK;
+    x.lineWidth = 1.6;
+    x.beginPath();
+    x.moveTo(119, 10);
+    x.quadraticCurveTo(122, 12, 125, 10);
+    x.moveTo(129, 10);
+    x.quadraticCurveTo(132, 12, 135, 10);
+    x.stroke();
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.fillStyle = INK;
+    x.font = `700 ${l1.length > 8 ? 22 : 28}px Fredoka, ui-rounded, sans-serif`;
+    x.fillText(l1, 80, 42);
+    x.font = "600 15px Fredoka, ui-rounded, sans-serif";
+    x.fillStyle = tone(col, -0.35);
+    x.fillText(l2, 80, 66);
+  }
+
+  function drawSkull(x) {
+    contactShadow(x, 40, 44, 30, 5, 0.3);
+    // horns
+    shape(x, (p) => {
+      p.moveTo(26, 22);
+      p.quadraticCurveTo(6, 22, 4, 6);
+      p.quadraticCurveTo(14, 14, 28, 14);
+      p.closePath();
+    }, "#f1e6d0", [4, 6, 24, 16], { gloss: false, lw: 2.2 });
+    shape(x, (p) => {
+      p.moveTo(54, 22);
+      p.quadraticCurveTo(74, 22, 76, 6);
+      p.quadraticCurveTo(66, 14, 52, 14);
+      p.closePath();
+    }, "#f1e6d0", [52, 6, 24, 16], { gloss: false, lw: 2.2 });
+    shape(x, (p) => {
+      p.moveTo(24, 14);
+      p.quadraticCurveTo(40, 6, 56, 14);
+      p.quadraticCurveTo(58, 30, 48, 40);
+      p.quadraticCurveTo(40, 46, 32, 40);
+      p.quadraticCurveTo(22, 30, 24, 14);
+      p.closePath();
+    }, "#fbf4e6", [22, 6, 36, 40], { lw: 2.4 });
+    x.fillStyle = INK;
+    [[33, 22], [47, 22]].forEach(([ex, ey]) => {
+      x.beginPath();
+      x.ellipse(ex, ey, 4, 4.5, 0, 0, Math.PI * 2);
+      x.fill();
+    });
+    x.beginPath();
+    x.ellipse(37, 35, 1.4, 2, 0, 0, Math.PI * 2);
+    x.ellipse(43, 35, 1.4, 2, 0, 0, Math.PI * 2);
+    x.fill();
+    // a tiny flower on the skull: it's a cute desert
+    x.fillStyle = "#ff8fab";
+    [[0, -3], [3, 0], [0, 3], [-3, 0]].forEach(([dx, dy]) => {
+      x.beginPath();
+      x.arc(52 + dx, 14 + dy, 2.4, 0, Math.PI * 2);
+      x.fill();
+    });
+    x.fillStyle = "#ffd43b";
+    x.beginPath();
+    x.arc(52, 14, 1.8, 0, Math.PI * 2);
+    x.fill();
+  }
+
+  function drawFlowers(x) {
+    contactShadow(x, 32, 40, 26, 4, 0.25);
+    x.strokeStyle = "#3f7d3a";
+    x.lineWidth = 2.2;
+    const heads = [[14, 16, "#ff6b8b"], [30, 8, "#ffd43b"], [46, 14, "#c77dff"], [24, 22, "#ff922b"], [40, 24, "#ff6b8b"]];
+    heads.forEach(([hx, hy]) => {
+      x.beginPath();
+      x.moveTo(32, 40);
+      x.quadraticCurveTo((32 + hx) / 2, 32, hx, hy);
+      x.stroke();
+    });
+    shape(x, ellipsePath(32, 36, 18, 6), "#5c9e4a", [14, 30, 36, 12], { gloss: false, lw: 2 });
+    heads.forEach(([hx, hy, col]) => {
+      x.fillStyle = col;
+      for (let k = 0; k < 5; k += 1) {
+        const a = (k / 5) * Math.PI * 2;
+        x.beginPath();
+        x.arc(hx + Math.cos(a) * 3.4, hy + Math.sin(a) * 3.4, 3, 0, Math.PI * 2);
+        x.fill();
+      }
+      x.fillStyle = "#fff3bf";
+      x.beginPath();
+      x.arc(hx, hy, 2, 0, Math.PI * 2);
+      x.fill();
+    });
+  }
+
+  function drawBeam(x) {
+    // A forward light cone: narrow and bright at the board, wide and faint ahead.
+    const g = x.createLinearGradient(0, 400, 0, 0);
+    g.addColorStop(0, "rgba(255,236,170,0.55)");
+    g.addColorStop(0.5, "rgba(255,226,150,0.22)");
+    g.addColorStop(1, "rgba(255,220,140,0)");
+    x.fillStyle = g;
+    x.beginPath();
+    x.moveTo(80, 400);
+    x.lineTo(120, 400);
+    x.lineTo(200, 0);
+    x.lineTo(0, 0);
+    x.closePath();
+    x.fill();
+  }
+
   /* ---------------- items ---------------- */
   function drawFish(x) {
     contactShadow(x, 38, 50, 26, 4, 0.25);
@@ -1324,9 +1462,61 @@
       }
     }
 
-    const sunX = name === "sunset" ? W * 0.3 : W * 0.8;
-    const sunY = name === "sunset" ? hy * 0.8 : hy * 0.62;
+    if (name === "night") {
+      // Milky Way: a soft diagonal band of light with extra tiny stars.
+      x.save();
+      x.translate(W * 0.5, hy * 0.45);
+      x.rotate(-0.42);
+      const mw = x.createLinearGradient(0, -hy * 0.22, 0, hy * 0.22);
+      mw.addColorStop(0, "rgba(160,170,255,0)");
+      mw.addColorStop(0.5, "rgba(190,180,255,0.22)");
+      mw.addColorStop(1, "rgba(160,170,255,0)");
+      x.fillStyle = mw;
+      x.fillRect(-W, -hy * 0.22, W * 2, hy * 0.44);
+      const rm = seeded(42);
+      for (let i = 0; i < 160; i += 1) {
+        x.fillStyle = `rgba(255,255,255,${0.25 + rm() * 0.5})`;
+        x.fillRect((rm() * 2 - 1) * W, (rm() + rm() - 1) * hy * 0.18, 0.9 * U, 0.9 * U);
+      }
+      x.restore();
+      // a few bright, cross-shaped stars
+      const rb = seeded(7);
+      for (let i = 0; i < 9; i += 1) {
+        const sx = rb() * W;
+        const sy = rb() * hy * 0.7;
+        const r = (3 + rb() * 3) * U;
+        x.fillStyle = "rgba(255,255,240,0.9)";
+        x.beginPath();
+        x.moveTo(sx, sy - r);
+        x.quadraticCurveTo(sx, sy, sx + r, sy);
+        x.quadraticCurveTo(sx, sy, sx, sy + r);
+        x.quadraticCurveTo(sx, sy, sx - r, sy);
+        x.quadraticCurveTo(sx, sy, sx, sy - r);
+        x.fill();
+      }
+    }
+
+    const sunX = name === "sunset" ? W * 0.3 : name === "night" ? W * 0.8 : W * 0.55;
+    const sunY = name === "sunset" ? hy * 0.8 : name === "night" ? hy * 0.62 : hy * 0.5;
     const sunR = (name === "sunset" ? 46 : 34) * U;
+    if (name !== "night") {
+      // soft sun rays
+      x.save();
+      x.translate(sunX, sunY);
+      for (let i = 0; i < 14; i += 1) {
+        const a = (i / 14) * Math.PI * 2;
+        const ray = x.createLinearGradient(0, 0, Math.cos(a) * W * 0.6, Math.sin(a) * W * 0.6);
+        ray.addColorStop(0, rgba(pal.sun, name === "sunset" ? 0.22 : 0.16));
+        ray.addColorStop(1, rgba(pal.sun, 0));
+        x.fillStyle = ray;
+        x.beginPath();
+        x.moveTo(0, 0);
+        x.arc(0, 0, W * 0.7, a - 0.07, a + 0.07);
+        x.closePath();
+        x.fill();
+      }
+      x.restore();
+    }
     const glow = x.createRadialGradient(sunX, sunY, sunR * 0.6, sunX, sunY, sunR * 3.6);
     glow.addColorStop(0, rgba(pal.sun, 0.55));
     glow.addColorStop(1, rgba(pal.sun, 0));
@@ -1337,6 +1527,13 @@
     x.arc(sunX, sunY, sunR, 0, Math.PI * 2);
     x.fill();
     if (name === "night") {
+      // moon craters, then the shadow that makes the crescent
+      x.fillStyle = "rgba(180,175,140,0.35)";
+      [[-0.35, 0.2, 0.18], [-0.1, -0.35, 0.12], [-0.45, -0.15, 0.1]].forEach(([dx, dy, rr]) => {
+        x.beginPath();
+        x.arc(sunX + dx * sunR, sunY + dy * sunR, rr * sunR, 0, Math.PI * 2);
+        x.fill();
+      });
       x.fillStyle = pal.sky[1];
       x.beginPath();
       x.arc(sunX + sunR * 0.45, sunY - sunR * 0.2, sunR * 0.85, 0, Math.PI * 2);
@@ -1348,68 +1545,178 @@
       x.fill();
     }
 
-    x.fillStyle = pal.far;
-    x.beginPath();
-    x.moveTo(0, hy);
-    const r2 = seeded(5);
-    for (let i = 0; i <= 12; i += 1) x.lineTo((W / 12) * i, hy - (18 + r2() * 26) * U);
-    x.lineTo(W, hy);
-    x.fill();
-    x.fillStyle = pal.haze;
-    x.fillRect(0, hy - 50 * U, W, 50 * U);
+    // Low cloud bank resting on the horizon.
+    const rc = seeded(21);
+    const bank = name === "night" ? "rgba(120,130,200,0.18)" : name === "sunset" ? "rgba(255,200,170,0.4)" : "rgba(255,255,255,0.55)";
+    x.fillStyle = bank;
+    for (let i = 0; i < 16; i += 1) {
+      const bx = rc() * W;
+      const br = (18 + rc() * 26) * U;
+      x.beginPath();
+      x.ellipse(bx, hy - (40 + rc() * 30) * U, br * 1.6, br * 0.55, 0, 0, Math.PI * 2);
+      x.fill();
+    }
 
-    const mesa = (x0, x1, h, topIn) => {
-      x.fillStyle = pal.mesa;
+    // Far range: two hazy layers of soft peaks.
+    const range = (seed, base, amp, col, n) => {
+      const rr = seeded(seed);
+      x.fillStyle = col;
       x.beginPath();
-      x.moveTo(x0, hy);
-      x.lineTo(x0 + topIn, hy - h);
-      x.lineTo(x1 - topIn, hy - h);
-      x.lineTo(x1, hy);
+      x.moveTo(0, hy);
+      let px = 0;
+      x.lineTo(0, hy - base * U);
+      while (px < W) {
+        const w = (W / n) * (0.6 + rr() * 0.8);
+        const peak = hy - (base + rr() * amp) * U;
+        x.quadraticCurveTo(px + w * 0.5, peak - amp * 0.3 * U, px + w, hy - (base + rr() * amp * 0.4) * U);
+        px += w;
+      }
+      x.lineTo(W, hy);
       x.fill();
-      x.fillStyle = pal.mesaShade;
-      x.beginPath();
-      x.moveTo((x0 + x1) / 2 + topIn * 0.3, hy);
-      x.lineTo(x1 - topIn, hy - h);
-      x.lineTo(x1, hy);
-      x.fill();
-      x.fillStyle = "rgba(255,255,255,0.18)";
-      x.fillRect(x0 + topIn, hy - h, x1 - x0 - topIn * 2, 4 * U);
-      x.strokeStyle = rgba(pal.mesaShade, 0.6);
-      x.lineWidth = 2 * U;
-      for (let i = 1; i < 3; i += 1) {
+    };
+    range(5, 46, 30, mix(pal.far, pal.sky[2], 0.45), 6);
+    range(9, 22, 26, pal.far, 9);
+    x.fillStyle = pal.haze;
+    x.fillRect(0, hy - 60 * U, W, 60 * U);
+
+    // Mesas with rock strata, a sunlit rim and shadowed gullies.
+    const mesa = (x0, x1, h, topIn, seed) => {
+      const rr = seeded(seed);
+      const top = hy - h;
+      const path = () => {
         x.beginPath();
-        x.moveTo(x0 + topIn * (1 - i / 3) + 2, hy - h * (1 - i / 3));
-        x.lineTo((x0 + x1) / 2, hy - h * (1 - i / 3) + 2);
+        x.moveTo(x0, hy);
+        x.lineTo(x0 + topIn * 0.6, top + h * 0.35);
+        x.lineTo(x0 + topIn, top + h * 0.12);
+        x.lineTo(x0 + topIn * 1.1, top);
+        x.lineTo(x1 - topIn * 1.1, top);
+        x.lineTo(x1 - topIn, top + h * 0.1);
+        x.lineTo(x1 - topIn * 0.5, top + h * 0.4);
+        x.lineTo(x1, hy);
+        x.closePath();
+      };
+      x.save();
+      path();
+      x.fillStyle = pal.mesa;
+      x.fill();
+      x.clip();
+      // strata bands
+      const bands = 6;
+      for (let i = 0; i < bands; i += 1) {
+        const by = top + (h / bands) * i + rr() * 4 * U;
+        const bh = (h / bands) * (0.35 + rr() * 0.3);
+        x.fillStyle = i % 2 ? rgba(tone(pal.mesa, 0.18), 0.55) : rgba(tone(pal.mesa, -0.12), 0.5);
+        x.beginPath();
+        x.moveTo(x0, by);
+        x.quadraticCurveTo((x0 + x1) / 2, by + (rr() * 2 - 1) * 5 * U, x1, by + (rr() * 2 - 1) * 3 * U);
+        x.lineTo(x1, by + bh);
+        x.lineTo(x0, by + bh);
+        x.fill();
+      }
+      // shadow side
+      const sh = x.createLinearGradient(x0, 0, x1, 0);
+      sh.addColorStop(0, "rgba(0,0,0,0)");
+      sh.addColorStop(0.55, "rgba(0,0,0,0)");
+      sh.addColorStop(0.62, rgba(pal.mesaShade, 0.85));
+      sh.addColorStop(1, rgba(pal.mesaShade, 0.95));
+      x.fillStyle = sh;
+      x.fillRect(x0, top, x1 - x0, h);
+      // gullies
+      x.strokeStyle = rgba(pal.mesaShade, 0.7);
+      x.lineWidth = 2.2 * U;
+      for (let i = 0; i < 6; i += 1) {
+        const gx = x0 + topIn + rr() * (x1 - x0 - topIn * 2);
+        const gy = top + h * (0.15 + rr() * 0.3);
+        x.beginPath();
+        x.moveTo(gx, gy);
+        x.quadraticCurveTo(gx + (rr() * 2 - 1) * 6 * U, gy + h * 0.3, gx + (rr() * 2 - 1) * 10 * U, hy);
         x.stroke();
       }
+      // base haze
+      const bh = x.createLinearGradient(0, hy - h * 0.4, 0, hy);
+      bh.addColorStop(0, "rgba(0,0,0,0)");
+      bh.addColorStop(1, pal.haze);
+      x.fillStyle = bh;
+      x.fillRect(x0, hy - h * 0.4, x1 - x0, h * 0.4);
+      x.restore();
+      // sunlit rim
+      x.fillStyle = "rgba(255,240,210,0.35)";
+      x.fillRect(x0 + topIn * 1.1, top, (x1 - x0 - topIn * 2.2) * 0.6, 3 * U);
+      path();
+      x.lineWidth = 2.4 * U;
+      x.strokeStyle = rgba(tone(pal.mesaShade, -0.35), 0.55);
+      x.stroke();
     };
-    mesa(-20 * U, W * 0.36, 82 * U, 22 * U);
-    mesa(W * 0.6, W + 30 * U, 104 * U, 26 * U);
-    mesa(W * 0.2, W * 0.46, 40 * U, 12 * U);
+    mesa(-20 * U, W * 0.36, 86 * U, 22 * U, 31);
+    mesa(W * 0.62, W + 30 * U, 108 * U, 26 * U, 32);
+    mesa(W * 0.24, W * 0.46, 42 * U, 12 * U, 33);
+    // a lone hoodoo spire
+    x.fillStyle = pal.mesaShade;
+    x.beginPath();
+    x.moveTo(W * 0.53, hy);
+    x.lineTo(W * 0.535, hy - 40 * U);
+    x.quadraticCurveTo(W * 0.545, hy - 50 * U, W * 0.555, hy - 40 * U);
+    x.lineTo(W * 0.56, hy);
+    x.fill();
 
+    // Sand: gradient, rolling dunes with lit and shaded faces, ripples and pebbles.
     const sand = x.createLinearGradient(0, hy, 0, H);
     sand.addColorStop(0, pal.sand[1]);
     sand.addColorStop(0.25, pal.sand[0]);
     sand.addColorStop(1, pal.sand[0]);
     x.fillStyle = sand;
     x.fillRect(0, hy, W, H - hy);
-    x.strokeStyle = rgba(tone(pal.sand[0], -0.12), 0.7);
-    for (let i = 0; i < 9; i += 1) {
-      const t = Math.pow((i + 0.5) / 9, 1.7);
+    const rd = seeded(13);
+    for (let i = 0; i < 7; i += 1) {
+      const t = Math.pow((i + 0.6) / 7, 1.5);
       const y = hy + (H - hy) * t;
-      x.lineWidth = (1 + t * 3) * U;
+      const side = i % 2 ? -1 : 1;
+      const dx = side > 0 ? W * (0.72 + rd() * 0.2) : W * (0.08 + rd() * 0.2);
+      const dw = (60 + t * 220) * U;
+      const dh = (6 + t * 40) * U;
+      const lit = x.createLinearGradient(dx - dw, 0, dx + dw, 0);
+      lit.addColorStop(0, rgba(tone(pal.sand[0], 0.18), 0.7));
+      lit.addColorStop(0.5, rgba(tone(pal.sand[0], 0.05), 0.5));
+      lit.addColorStop(0.55, rgba(tone(pal.sand[0], -0.14), 0.6));
+      lit.addColorStop(1, rgba(tone(pal.sand[0], -0.1), 0));
+      x.fillStyle = lit;
       x.beginPath();
-      x.moveTo(0, y);
-      x.quadraticCurveTo(W * 0.25, y - 6 * U * (1 + t * 3), W * 0.5, y);
-      x.quadraticCurveTo(W * 0.75, y + 6 * U * (1 + t * 3), W, y);
-      x.stroke();
+      x.moveTo(dx - dw, y);
+      x.quadraticCurveTo(dx, y - dh * 2, dx + dw, y);
+      x.fill();
+    }
+    x.strokeStyle = rgba(tone(pal.sand[0], -0.12), 0.55);
+    for (let i = 0; i < 14; i += 1) {
+      const t = Math.pow((i + 0.5) / 14, 1.7);
+      const y = hy + (H - hy) * t;
+      x.lineWidth = (0.8 + t * 2.2) * U;
+      for (let k = 0; k < 3; k += 1) {
+        const sx = rd() * W;
+        const len = (40 + t * 140) * U;
+        x.beginPath();
+        x.moveTo(sx, y);
+        x.quadraticCurveTo(sx + len * 0.5, y - (2 + t * 6) * U, sx + len, y);
+        x.stroke();
+      }
     }
     const r3 = seeded(11);
-    for (let i = 0; i < 500; i += 1) {
+    for (let i = 0; i < 700; i += 1) {
       const y = hy + Math.pow(r3(), 0.7) * (H - hy);
       const t = (y - hy) / (H - hy);
-      x.fillStyle = r3() < 0.5 ? "rgba(255,255,255,0.18)" : "rgba(122,74,29,0.14)";
-      x.fillRect(r3() * W, y, (1 + t * 2.5) * U, (1 + t * 2.5) * U);
+      const sz = (1 + t * 2.5) * U;
+      if (r3() < 0.08) {
+        // pebble with a highlight
+        const px = r3() * W;
+        x.fillStyle = rgba(tone(pal.sand[0], -0.3), 0.7);
+        x.beginPath();
+        x.ellipse(px, y, sz * 1.4, sz, 0, 0, Math.PI * 2);
+        x.fill();
+        x.fillStyle = "rgba(255,255,255,0.35)";
+        x.fillRect(px - sz * 0.5, y - sz * 0.6, sz * 0.6, sz * 0.4);
+      } else {
+        x.fillStyle = r3() < 0.5 ? "rgba(255,255,255,0.18)" : "rgba(122,74,29,0.14)";
+        x.fillRect(r3() * W, y, sz, sz);
+      }
     }
 
     const cx = W / 2;
@@ -1421,6 +1728,19 @@
     x.lineTo(cx + botHW * 1.12, H);
     x.lineTo(cx - botHW * 1.12, H);
     x.fill();
+    const rg = seeded(19);
+    for (let i = 0; i < 260; i += 1) {
+      const t = Math.pow(rg(), 0.8);
+      const y = hy + t * (H - hy);
+      const hw = hwAt(y);
+      const side = rg() < 0.5 ? -1 : 1;
+      const gx = cx + side * hw * (1.0 + rg() * 0.12);
+      const sz = (0.8 + t * 2.4) * U;
+      x.fillStyle = rg() < 0.5 ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.22)";
+      x.beginPath();
+      x.arc(gx, y, sz, 0, Math.PI * 2);
+      x.fill();
+    }
     const road = x.createLinearGradient(0, hy, 0, H);
     road.addColorStop(0, tone(pal.road, 0.18));
     road.addColorStop(1, pal.road);
@@ -1443,6 +1763,39 @@
       const s = (0.8 + t * 2.2) * U;
       x.fillRect(cx + (r4() * 2 - 1) * hw, y, s, s);
     }
+    // tar patches and cracks
+    const rk = seeded(17);
+    for (let i = 0; i < 14; i += 1) {
+      const t = 0.15 + rk() * 0.85;
+      const y = hy + t * t * (H - hy);
+      const hw = hwAt(y);
+      const px = cx + (rk() * 2 - 1) * hw * 0.85;
+      const sz = (4 + t * 26) * U;
+      if (i % 2) {
+        x.fillStyle = "rgba(0,0,0,0.14)";
+        x.beginPath();
+        x.ellipse(px, y, sz * 1.3, sz * 0.35, 0, 0, Math.PI * 2);
+        x.fill();
+      } else {
+        x.strokeStyle = "rgba(0,0,0,0.25)";
+        x.lineWidth = (0.6 + t * 1.6) * U;
+        x.beginPath();
+        x.moveTo(px - sz, y);
+        x.lineTo(px - sz * 0.3, y + sz * 0.12);
+        x.lineTo(px + sz * 0.2, y - sz * 0.05);
+        x.lineTo(px + sz, y + sz * 0.1);
+        x.moveTo(px - sz * 0.3, y + sz * 0.12);
+        x.lineTo(px - sz * 0.2, y + sz * 0.3);
+        x.stroke();
+      }
+    }
+    // centre sheen where the road catches the sky
+    const sheen = x.createLinearGradient(cx - botHW, 0, cx + botHW, 0);
+    sheen.addColorStop(0, "rgba(255,255,255,0)");
+    sheen.addColorStop(0.5, name === "night" ? "rgba(160,170,255,0.06)" : "rgba(255,255,255,0.07)");
+    sheen.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = sheen;
+    x.fillRect(0, hy, W, H - hy);
     [-2 / 3, 0, 2 / 3].forEach((f) => {
       x.fillStyle = "rgba(0,0,0,0.08)";
       x.beginPath();
@@ -1503,6 +1856,7 @@
     BOARDS,
     PALETTES,
     OBSTACLE_CATS,
+    BILLBOARD_COUNT: BILLBOARDS.length,
 
     /** Bakes every texture. k = texture pixels per design unit. */
     bakeAll(scene, k) {
@@ -1536,6 +1890,10 @@
       add("warn", 120, 40, drawWarn);
       add("finish", 320, 176, drawFinish);
       add("star", 64, 66, (x) => drawStar(x, "#ffd43b"));
+      BILLBOARDS.forEach((b, i) => add(`bill-${i}`, 160, 154, (x) => drawBillboard(x, b)));
+      add("skull", 80, 50, drawSkull);
+      add("flowers", 64, 44, drawFlowers);
+      add("beam", 200, 400, drawBeam, 1);
       add("zzz", 32, 34, (x) => drawGlyph(x, "Z", "#6c63ff", 28));
       add("exclaim", 32, 34, (x) => drawGlyph(x, "!", "#e63946", 30));
       add("dot", 8, 8, (x) => {
