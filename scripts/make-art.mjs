@@ -1,6 +1,6 @@
 // Renders the app icon, launch screen and App Store screenshots from the
-// game's own procedural art. Needs Playwright with Chromium:
-//   npm run serve   (in another terminal)
+// game's own art. Needs Playwright with Chromium:
+//   npm run serve                     (in another terminal)
 //   npx playwright install chromium   (first time only)
 //   node scripts/make-art.mjs
 import { createRequire } from "node:module";
@@ -14,9 +14,7 @@ const { chromium } = require("playwright");
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const URL = process.env.GAME_URL || "http://localhost:8080";
 
-const browser = await chromium.launch();
-
-// App Store icons must not have an alpha channel: write an RGB PNG by hand.
+// App Store icons and screenshots must not have an alpha channel: write RGB PNGs by hand.
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -51,7 +49,7 @@ function rgbPng(width, height, rgba) {
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;
-  ihdr[9] = 2; // truecolour, no alpha
+  ihdr[9] = 2;
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
@@ -60,79 +58,91 @@ function rgbPng(width, height, rgba) {
   ]);
 }
 
-async function bootPage(opts) {
+const browser = await chromium.launch();
+
+async function bootPage(opts, setup) {
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
   await page.goto(URL);
   await page.waitForFunction(() => window.lazyCatGame && window.lazyCatGame.scene.getScene("WorldScene")?.player);
+  if (setup) {
+    await page.evaluate(setup);
+    await page.reload();
+    await page.waitForFunction(() => window.lazyCatGame && window.lazyCatGame.scene.getScene("WorldScene")?.player);
+  }
+  await page.waitForTimeout(900);
   return { ctx, page };
 }
+
+/** Reads a canvas from the page as raw RGBA, base64. */
+const READ_RGBA = `(cv) => {
+  const bytes = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}`;
 
 /* ---------- icon + splash ---------- */
 {
   const { ctx, page } = await bootPage({ viewport: { width: 400, height: 800 } });
-  const out = await page.evaluate(() => {
-    const scene = lazyCatGame.scene.getScene("WorldScene");
-    const skin = Progress.skin("ginger");
-    Art.bakePlayer(scene, skin, 8);
-    const catImg = scene.textures.get("player-ginger").getSourceImage();
+  const out = await page.evaluate((readSrc) => {
+    const read = eval(readSrc);
+    const geo = { W: 1024, H: 1024, hy: 470, topHW: 26, botHW: 560 };
+    const bg = Art.paintBackdropCanvas(geo, "day");
 
-    function backdrop(ctx, w, h, horizon) {
-      const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-      sky.addColorStop(0, "#5fb4d9");
-      sky.addColorStop(1, "#bfe6f2");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, horizon);
-      ctx.fillStyle = "#e8c170";
-      ctx.fillRect(0, horizon, w, h - horizon);
-      ctx.fillStyle = "#4f4a52";
-      ctx.beginPath();
-      ctx.moveTo(w / 2 - w * 0.03, horizon);
-      ctx.lineTo(w / 2 + w * 0.03, horizon);
-      ctx.lineTo(w / 2 + w * 0.62, h);
-      ctx.lineTo(w / 2 - w * 0.62, h);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Icon: 1024 x 1024, opaque.
     const ic = document.createElement("canvas");
     ic.width = 1024;
     ic.height = 1024;
     const c = ic.getContext("2d");
-    backdrop(c, 1024, 1024, 560);
-    c.fillStyle = "rgba(255,232,163,0.6)";
-    c.beginPath(); c.arc(790, 230, 150, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#ffd166";
-    c.beginPath(); c.arc(790, 230, 105, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#d08c4a";
-    c.beginPath(); c.moveTo(0, 560); c.lineTo(40, 420); c.lineTo(300, 420); c.lineTo(360, 560); c.fill();
-    const cw = 760;
-    const ch = cw * (catImg.height / catImg.width);
-    c.drawImage(catImg, (1024 - cw) / 2, 1024 - ch - 20, cw, ch);
+    c.drawImage(bg, 0, 0);
+    const loaf = Art.paintLoafCanvas("ginger", 7);
+    const lw = 860;
+    const lh = lw * (loaf.height / loaf.width);
+    c.drawImage(loaf, (1024 - lw) / 2, 1024 - lh + 10, lw, lh);
+    // Zzz
+    c.font = '700 150px Fredoka, sans-serif';
+    c.textAlign = "center";
+    c.lineJoin = "round";
+    c.lineWidth = 26;
+    c.strokeStyle = "#ffffff";
+    c.fillStyle = "#6c63ff";
+    [[790, 330, 1], [880, 210, 0.7]].forEach(([x, y, s]) => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.rotate(-0.2);
+      c.strokeText("Z", 0, 0);
+      c.fillText("Z", 0, 0);
+      c.restore();
+    });
 
-    // Splash: 2732 x 2732, content kept in the middle third so any phone crop shows it.
     const sp = document.createElement("canvas");
     sp.width = 2732;
     sp.height = 2732;
     const s = sp.getContext("2d");
-    backdrop(s, 2732, 2732, 1500);
-    const sw = 620;
-    const sh = sw * (catImg.height / catImg.width);
-    s.drawImage(catImg, (2732 - sw) / 2, 1366 - sh / 2 + 120, sw, sh);
+    s.drawImage(Art.paintBackdropCanvas({ W: 2732, H: 2732, hy: 1250, topHW: 40, botHW: 1500 }, "day"), 0, 0);
+    const player = Art.paintPlayerCanvas("ginger", "none", "sky", 6);
+    const pw = 620;
+    const ph = pw * (player.height / player.width);
+    s.drawImage(player, (2732 - pw) / 2, 1980 - ph, pw, ph);
     s.textAlign = "center";
     s.lineJoin = "round";
-    s.font = '900 190px ui-rounded, "Avenir Next", "Trebuchet MS", sans-serif';
-    s.lineWidth = 28;
-    s.strokeStyle = "#fff8f0";
-    s.fillStyle = "#c2410c";
-    s.strokeText("Lazy Fat Cat", 1366, 1050);
-    s.fillText("Lazy Fat Cat", 1366, 1050);
-    const bytes = ic.getContext("2d").getImageData(0, 0, 1024, 1024).data;
-    let bin = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return { icon: btoa(bin), splash: sp.toDataURL("image/png").split(",")[1] };
-  });
+    const title = (text, y, size, fill) => {
+      s.font = `700 ${size}px Fredoka, sans-serif`;
+      s.lineWidth = size * 0.16;
+      s.strokeStyle = "#3a2216";
+      s.fillStyle = "#3a2216";
+      s.fillText(text, 1366, y + size * 0.08);
+      s.strokeText(text, 1366, y);
+      const g = s.createLinearGradient(0, y - size, 0, y);
+      fill.forEach(([stop, col]) => g.addColorStop(stop, col));
+      s.fillStyle = g;
+      s.fillText(text, 1366, y);
+    };
+    title("Lazy", 930, 170, [[0, "#ffffff"], [1, "#ffd9b8"]]);
+    title("Fat Cat", 1150, 250, [[0, "#fff1a8"], [0.5, "#ffc22e"], [1, "#ff8a1f"]]);
+    return { icon: read(ic), splash: sp.toDataURL("image/png").split(",")[1] };
+  }, READ_RGBA);
   mkdirSync(join(root, "resources"), { recursive: true });
   writeFileSync(join(root, "resources/icon.png"), rgbPng(1024, 1024, Buffer.from(out.icon, "base64")));
   writeFileSync(join(root, "resources/splash.png"), Buffer.from(out.splash, "base64"));
@@ -145,74 +155,196 @@ async function bootPage(opts) {
 
 /* ---------- App Store screenshots ----------
  * Required: iPhone with Dynamic Island, medium display (1206 x 2622).
- * Recommended: large display (1320 x 2868).
+ * Also made: large display (1320 x 2868).
+ * Each is a captioned marketing frame around a real in-game capture.
  */
 const SIZES = [
-  { name: "iphone-medium-1206x2622", width: 402, height: 874 },
-  { name: "iphone-large-1320x2868", width: 440, height: 956 },
+  { name: "iphone-medium-1206x2622", W: 1206, H: 2622 },
+  { name: "iphone-large-1320x2868", W: 1320, H: 2868 },
 ];
-for (const size of SIZES) {
-  const { ctx, page } = await bootPage({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-  await page.evaluate(() => {
-    Object.assign(Save.data, { best: 12840, totalRuns: 12, totalFish: 260, bestCombo: 5, tutorialDone: true });
+
+const SHOTS = [
+  { id: "1-title", caption: ["Skate past", "sleepy chonks!"], bg: ["#4fa8dc", "#9ad8f2"] },
+  { id: "2-play", caption: ["Dodge. Dash.", "Grab the fish!"], bg: ["#ff9a4d", "#ffd27a"] },
+  { id: "3-sunset", caption: ["Power-ups", "& combo streaks"], bg: ["#7b4bb7", "#f2777a"] },
+  { id: "4-night", caption: ["Ride from noon", "to starry night"], bg: ["#1d2a63", "#4a5fa8"] },
+  { id: "5-wardrobe", caption: ["9 cats, 13 hats,", "7 skateboards"], bg: ["#2b9348", "#8ce99a"] },
+  { id: "6-missions", caption: ["Daily missions", "& treats"], bg: ["#e8590c", "#ffa94d"] },
+];
+
+async function captureRaw() {
+  // Game captures at 3x of a 402 x 874 phone; they are scaled into each frame.
+  const setup = () => {
+    Object.assign(Save.data, { best: 12840, totalRuns: 14, totalFish: 260, bestCombo: 5, tutorialDone: true, wallet: 640, missionsDone: 4 });
+    Save.data.lastTreat = Save.todayKey();
+    Save.data.streak = 3;
     Save.data.daily = { date: Save.todayKey(), best: 6420 };
-    Save.data.unlockedSkins = ["ginger", "midnight", "smokey", "snowball", "calico"];
-    Save.data.achievements = { first_run: "x", fish_10: "x", combo_5: "x", near_10: "x" };
+    Save.data.unlockedSkins = ["ginger", "midnight", "smokey", "snowball", "calico", "tux"];
+    Save.data.ownedHats = ["none", "scarf", "cowboy", "bow", "headphones"];
+    Save.data.ownedBoards = ["sky", "cherry", "mint"];
+    Save.data.selectedHat = "cowboy";
+    Save.data.selectedBoard = "cherry";
+    Save.data.achievements = { first_run: "x", fish_10: "x", combo_5: "x", near_10: "x", shield_save: "x" };
+    Save.data.missionsSeen = Save.todayKey();
+    Save.persist();
+  };
+  const { ctx, page } = await bootPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, setup);
+  const shots = {};
+  const grab = async (id) => {
+    shots[id] = (await page.screenshot({ type: "png" })).toString("base64");
+  };
+  await grab("1-title");
+
+  await page.tap("#start-btn", { force: true });
+  await page.waitForTimeout(400);
+  const stage = async (fn, arg) => {
+    await page.evaluate(() => lazyCatGame.scene.getScene("WorldScene").scene.resume());
+    await page.evaluate(fn, arg);
+    await page.waitForTimeout(350);
+    await page.evaluate(() => lazyCatGame.scene.getScene("WorldScene").scene.pause());
+    await page.waitForTimeout(150);
+  };
+  const compose = (cfg) => {
+    const w = lazyCatGame.scene.getScene("WorldScene");
+    w.obstacles.forEach((o) => w.releaseObstacle(o));
+    w.obstacles.length = 0;
+    w.elapsed = cfg.elapsed;
+    w.score = cfg.score;
+    w.fish = cfg.fish;
+    w.combo = cfg.combo;
+    w.multiplier = cfg.mult;
+    w.rowAcc = -99;
+    w.magnetUntil = cfg.magnet ? cfg.elapsed + 5 : 0;
+    w.shieldUntil = cfg.shield ? cfg.elapsed + 8 : 0;
+    w.zoomUntil = cfg.zoom ? cfg.elapsed + 4 : 0;
+    w.currentLane = 0;
+    w.player.x = w.laneX(0, w.playerY);
+    cfg.items.forEach(([kind, lane, t, extra]) => w.addObstacle(kind, lane, { t, ...(extra || {}) }));
+  };
+  await stage(compose, {
+    elapsed: 40, score: 3120, fish: 18, combo: 12, mult: 3,
+    items: [["cat", 1, 0.84], ["cat", -1, 0.56], ["cactus", 1, 0.34], ["fish", 0, 0.6], ["fish", 0, 0.68], ["fish", 0, 0.76], ["tumbleweed", -1, 0.22, { from: 0 }]],
+  });
+  await grab("2-play");
+  await stage(compose, {
+    elapsed: 112, score: 9840, fish: 41, combo: 22, mult: 5, shield: true,
+    items: [["mega", -1, 0.62, { lanes: [-1, 0] }], ["catnip", 1, 0.5], ["fish", 1, 0.74], ["cat", 0, 0.28], ["zoomies", -1, 0.2]],
+  });
+  await grab("3-sunset");
+  await stage(compose, {
+    elapsed: 150, score: 16420, fish: 63, combo: 8, mult: 2, zoom: true,
+    items: [["cat", 1, 0.78], ["cat", -1, 0.48], ["fish", 0, 0.62], ["fish", 0, 0.7], ["cactus", 1, 0.3]],
+  });
+  await grab("4-night");
+
+  await page.evaluate(() => {
+    lazyCatGame.scene.getScene("WorldScene").scene.resume();
+    UI.goHome();
+  });
+  await page.waitForTimeout(600);
+  await page.tap("#skins-btn");
+  await page.tap('.tab[data-tab="hats"]');
+  await page.waitForTimeout(600);
+  await grab("5-wardrobe");
+  await page.tap("#skins-panel .back-btn");
+  await page.evaluate(() => {
+    const list = Save.data.missions.list;
+    list[0].progress = Math.ceil(Progress.missions()[0].target * 0.6);
+    list[1].done = true;
+    list[1].progress = Progress.missions()[1].target;
     Save.persist();
   });
-  await page.reload();
-  await page.waitForFunction(() => window.lazyCatGame && window.lazyCatGame.scene.getScene("WorldScene")?.player);
-  await page.waitForTimeout(800);
-  const dir = join(root, "store/screenshots", size.name);
-  mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: join(dir, "1-menu.png") });
+  await page.tap("#missions-btn");
+  await page.waitForTimeout(600);
+  await grab("6-missions");
+  await ctx.close();
+  return shots;
+}
 
-  await page.tap("#start-btn");
-  await page.evaluate(() => {
-    const w = lazyCatGame.scene.getScene("WorldScene");
-    w.elapsed = 40;
-    w.score = 3120;
-    w.fish = 18;
-    w.combo = 12;
-    w.multiplier = 3;
-    w.magnetUntil = 48;
-    w.rowAcc = -99; // hold random spawns so the shot is composed
-    w.addObstacle("cat", 1, { t: 0.82 });
-    w.addObstacle("cat", -1, { t: 0.55 });
-    w.addObstacle("cactus", 0, { t: 0.32 });
-    w.addObstacle("fish", 0, { t: 0.62 });
-    w.addObstacle("fish", 0, { t: 0.7 });
-    w.addObstacle("tumbleweed", 1, { t: 0.2 });
-    w.speed = 0.0001;
-  });
-  await page.waitForTimeout(1200);
-  await page.screenshot({ path: join(dir, "2-play.png") });
-  await page.evaluate(() => {
-    const w = lazyCatGame.scene.getScene("WorldScene");
-    w.shieldUntil = w.elapsed + 10;
-    w.magnetUntil = 0;
-    w.obstacles.forEach((o) => w.release(o.img));
-    w.obstacles.length = 0;
-    w.addObstacle("box", -1, { t: 0.7 });
-    w.addObstacle("catnip", 1, { t: 0.45 });
-    w.addObstacle("cat", 0, { t: 0.3 });
-    w.addObstacle("cat", 1, { t: 0.18 });
-    w.currentLane = 0;
-  });
-  await page.waitForTimeout(1200);
-  await page.screenshot({ path: join(dir, "3-powerups.png") });
-  await page.tap("#pause-btn");
-  await page.tap("#pause-home-btn");
-  await page.waitForTimeout(500);
-  await page.tap("#skins-btn");
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: join(dir, "4-cats.png") });
-  await page.tap("#skins-panel .back-btn");
-  await page.tap("#trophies-btn");
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: join(dir, "5-trophies.png") });
+const raw = await captureRaw();
+
+{
+  const ctx = await browser.newContext({ viewport: { width: 400, height: 800 } });
+  const page = await ctx.newPage();
+  await page.goto(URL);
+  await page.waitForFunction(() => document.fonts && window.lazyCatGame);
+  await page.evaluate(() => document.fonts.load("700 40px Fredoka"));
+  for (const size of SIZES) {
+    const dir = join(root, "store/screenshots", size.name);
+    mkdirSync(dir, { recursive: true });
+    for (const shot of SHOTS) {
+      const b64 = await page.evaluate(async ({ size, shot, img, readSrc }) => {
+        const read = eval(readSrc);
+        const { W, H } = size;
+        const cv = document.createElement("canvas");
+        cv.width = W;
+        cv.height = H;
+        const x = cv.getContext("2d");
+        const g = x.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, shot.bg[0]);
+        g.addColorStop(1, shot.bg[1]);
+        x.fillStyle = g;
+        x.fillRect(0, 0, W, H);
+        // soft rays
+        x.save();
+        x.translate(W / 2, H * 0.12);
+        x.fillStyle = "rgba(255,255,255,0.08)";
+        for (let i = 0; i < 12; i += 1) {
+          x.rotate((Math.PI * 2) / 12);
+          x.beginPath();
+          x.moveTo(0, 0);
+          x.lineTo(-W * 0.12, -H);
+          x.lineTo(W * 0.12, -H);
+          x.fill();
+        }
+        x.restore();
+        // caption
+        x.textAlign = "center";
+        x.lineJoin = "round";
+        const fs = W * 0.098;
+        shot.caption.forEach((line, i) => {
+          const y = H * 0.085 + i * fs * 1.08;
+          x.font = `700 ${fs}px Fredoka, sans-serif`;
+          x.lineWidth = fs * 0.18;
+          x.strokeStyle = "#3a2216";
+          x.fillStyle = "#3a2216";
+          x.fillText(line, W / 2, y + fs * 0.07);
+          x.strokeText(line, W / 2, y);
+          x.fillStyle = i === 0 ? "#ffffff" : "#ffe066";
+          x.fillText(line, W / 2, y);
+        });
+        // device frame
+        const im = new Image();
+        im.src = `data:image/png;base64,${img}`;
+        await im.decode();
+        const top = H * 0.2;
+        const dh = H - top - H * 0.035;
+        const dw = dh * (im.width / im.height);
+        const dx = (W - dw) / 2;
+        const r = dw * 0.1;
+        const pad = dw * 0.028;
+        x.save();
+        x.shadowColor = "rgba(40,20,10,0.45)";
+        x.shadowBlur = W * 0.04;
+        x.shadowOffsetY = W * 0.015;
+        x.fillStyle = "#1f1a24";
+        x.beginPath();
+        x.roundRect(dx - pad, top - pad, dw + pad * 2, dh + pad * 2, r + pad);
+        x.fill();
+        x.restore();
+        x.save();
+        x.beginPath();
+        x.roundRect(dx, top, dw, dh, r);
+        x.clip();
+        x.drawImage(im, dx, top, dw, dh);
+        x.restore();
+        return read(cv);
+      }, { size, shot, img: raw[shot.id], readSrc: READ_RGBA });
+      writeFileSync(join(dir, `${shot.id}.png`), rgbPng(size.W, size.H, Buffer.from(b64, "base64")));
+    }
+  }
   await ctx.close();
 }
 
 await browser.close();
-console.log("Wrote resources/icon.png, resources/splash.png (copied into the Xcode asset catalog) and store/screenshots/*.png");
+console.log("Wrote resources/icon.png, resources/splash.png (copied into the Xcode asset catalog) and store/screenshots/*/*.png");

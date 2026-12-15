@@ -7,10 +7,10 @@ App Review guidelines 4.1 and 5.2 require that everything in the app is original
 | Part | Source | Licence |
 | --- | --- | --- |
 | Game code (`web/js/`, `web/css/`, `web/index.html`) | Written for this project | Owned by the project owner |
-| All art: cats, player, fish, cactus, tumbleweed, box, catnip, rocks, shrubs, clouds, road, sky | Drawn at runtime by `web/js/art.js` with Phaser Graphics. No image files. | Owned by the project owner |
+| All art: cats, player, hats, skateboards, fish, cactus, tumbleweed, box, catnip, rocks, shrubs, clouds, road, sky, sun, moon, stars | Drawn at runtime by `web/js/art.js` with the Canvas 2D API. No image files. | Owned by the project owner |
 | Music and sound effects | Synthesised at runtime by `web/js/audio.js` with the Web Audio API. No audio files. | Owned by the project owner |
-| Fonts | The device's system font (SF Pro Rounded / system-ui). Nothing bundled. | Provided by iOS |
-| Emoji on menu buttons (🐱 🏆 ⚙️ 🔒) | Rendered by the system emoji font | Provided by iOS |
+| Font: Fredoka (`web/fonts/`, from the @fontsource/fredoka package) | © 2016 The Fredoka Project Authors, https://github.com/hafontia/Fredoka-One | SIL Open Font License 1.1 (`web/fonts/OFL.txt`) |
+| Menu icons | Inline SVG written for this project | Owned by the project owner |
 | Phaser 3.80.1 (`web/lib/phaser.min.js`) | https://phaser.io | MIT, © 2013-2024 Phaser Studio Inc. / Richard Davey |
 
 ## Native shell (`ios/`, `node_modules/`)
@@ -22,7 +22,7 @@ App Review guidelines 4.1 and 5.2 require that everything in the app is original
 
 ## Store art (`resources/`, `store/`)
 
-The app icon, launch image and screenshots are rendered from the game's own procedural art by `scripts/make-art.mjs`.
+The app icon, launch image and screenshots are rendered from the game's own procedural art by `scripts/make-art.mjs`. Screenshot captions use Fredoka.
 
 ## Not shipped
 

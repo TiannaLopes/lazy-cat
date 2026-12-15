@@ -56,19 +56,20 @@ Create the app under **Apps → + → New App**: platform iOS, name below, prima
 
 **Promotional text** (170 max)
 
-> Skate down a sunny desert highway, dodge chonky cats napping in the road and snack on fish. Free to play, no ads, no tracking. How far can you roll?
+> Skate from noon to starry night past chonky cats napping on the highway! Grab fish, dress up 9 cats in hats and boards, and finish daily missions. Free, no ads.
 
 **Description**
 
 > The desert highway is full of very lazy, very round cats, and they are NOT moving. Hop on your skateboard and weave between them!
 >
 > • Tap left or right (or swipe) to change lanes
-> • Dodge napping cats, prickly cacti and rolling tumbleweeds
+> • Dodge napping cats, giant Mega Chonks, prickly cacti and rolling tumbleweeds
 > • Grab fish in a row to build your multiplier up to x5
-> • Last-second dodges earn near-miss bonuses
-> • Cardboard boxes protect you from one bonk; catnip pulls fish your way
-> • Unlock 8 cats just by playing: Midnight, Smokey, Snowball, Sir Chonkington and more
-> • Earn 11 trophies and chase your best and daily best scores
+> • Box shields, catnip magnets and Zoomies dashes that smash through anything
+> • Ride from sunny noon through a golden sunset into a starry night
+> • Spend the fish you collect on 13 hats and 7 skateboards, all earned by playing
+> • Unlock 9 cats, from Midnight and Snowball to Sir Chonkington and the Duchess
+> • 3 new daily missions every day, a daily treat streak, and 15 trophies
 > • Short tutorial, quick runs, perfect for a coffee break
 >
 > Free, with no ads, no in-app purchases, no accounts and no tracking. Works offline. Includes music and sound toggles, vibration, and a reduce-motion option.
@@ -76,7 +77,7 @@ Create the app under **Apps → + → New App**: platform iOS, name below, prima
 **Keywords** (100 max, comma separated, no spaces needed)
 
 ```
-cat,cats,runner,arcade,endless,dodge,kitty,casual,skateboard,lane,fish,cute,offline,chonk,desert
+cat,cats,runner,arcade,endless,dodge,kitty,casual,skateboard,fish,cute,offline,chonk,desert,dress up
 ```
 
 **What's New** (for 1.0.0 you can leave it empty)
@@ -85,10 +86,10 @@ cat,cats,runner,arcade,endless,dodge,kitty,casual,skateboard,lane,fish,cute,offl
 
 Upload from `store/screenshots/`:
 
-- **iPhone with Dynamic Island, medium display** (required): `iphone-medium-1206x2622/` 1 to 5
-- **iPhone with Dynamic Island, large display**: `iphone-large-1320x2868/` 1 to 5
+- **iPhone with Dynamic Island, medium display** (required): `iphone-medium-1206x2622/` 1 to 6
+- **iPhone with Dynamic Island, large display**: `iphone-large-1320x2868/` 1 to 6
 
-Order: 1 menu, 2 gameplay, 3 power-ups, 4 cats, 5 trophies. They are real captures of the game. You can regenerate them with `node scripts/make-art.mjs` (see README). No iPad screenshots are needed because the app is iPhone-only.
+Order: 1 title, 2 gameplay, 3 sunset with power-ups, 4 night ride, 5 wardrobe, 6 daily missions. Each is a real in-game capture inside a captioned marketing frame; the captions only describe features that are in the game. You can regenerate them with `node scripts/make-art.mjs` (see README). No iPad screenshots are needed because the app is iPhone-only.
 
 ### App Privacy
 
@@ -111,15 +112,16 @@ Already answered in the build: `ITSAppUsesNonExemptEncryption = NO` in Info.plis
 - Contact: your name, phone, email
 - Notes (paste):
 
-> Lazy Fat Cat: Desert Dash is a free, offline arcade game. No account, no ads, no in-app purchases and no network access. Tap Play: a short tutorial explains the controls (tap the left or right side of the screen to change lanes). Dodge the cats, collect fish. The pause button is in the top right; the game also pauses automatically when sent to the background. Cats and trophies unlock through play. All art is drawn by the game's code and all audio is synthesised at runtime.
+> Lazy Fat Cat: Desert Dash is a free, offline arcade game. No account, no ads, no in-app purchases and no network access. Tap Play: a short tutorial explains the controls (tap the left or right side of the screen to change lanes). Dodge the cats, collect fish. The pause button is in the top right; the game also pauses automatically when sent to the background. Cats and trophies unlock through play. "Fish" are an in-game reward earned only by playing. They buy cosmetic hats and skateboards and an optional "continue" after a crash. They cannot be bought with real money and have no cash value. Daily missions and the daily treat are offline and use the device clock. All art is drawn by the game's code and all audio is synthesised at runtime.
 
 ## 3. How v1 addresses the review guidelines
 
 | Guideline | What the app does |
 | --- | --- |
 | 2.1 App completeness | No placeholder text, no beta/test wording, every button works, no dev-only error screens. `npm run check` guards the obvious ones. Bot playtests ran 200 seconds with no errors and flat memory. |
-| 2.3 Accurate metadata | Screenshots are real captures; description only claims what exists. |
-| 2.5.1 / 4.2 Minimum functionality, not a "web wrapper" | Fully offline game with native haptics, native status bar and splash handling, auto-pause on backgrounding, safe-area aware layout, no browser UI, no scrolling or zooming, real progression (8 unlockable cats, 11 trophies, daily best). |
+| 2.3 Accurate metadata | Screenshots are real in-game captures with captions; description only claims what exists. |
+| 3.1.1 In-app purchase | None. The fish currency is earned only by playing and cannot be bought, so no IAP rules apply. |
+| 2.5.1 / 4.2 Minimum functionality, not a "web wrapper" | Fully offline game with native haptics, native status bar and splash handling, auto-pause on backgrounding, safe-area aware layout, no browser UI, no scrolling or zooming, real progression (9 cats, 13 hats, 7 boards bought with earned fish, 15 trophies, daily missions, daily treat streak). |
 | 4.1 / 5.2 Copycats and IP | Original concept, names and art; procedural art and synth audio; licences in CREDITS.md. The old prototype art in `design/legacy-art/` is not shipped. |
 | 5.1.1 / 5.1.2 Privacy | No data collected; PrivacyInfo.xcprivacy declares no tracking and no collected data; in-app Privacy screen; hosted privacy policy; Reset progress option. |
 | Accessibility | Menus are real buttons with labels for VoiceOver; no text smaller than 14px, most 16px or larger; colour contrast at least 4.5:1 on menus; reduce-motion setting (defaults to the system setting) turns off screen shake, flashes and menu animations; sound and vibration can be turned off. |
