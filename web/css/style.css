@@ -124,24 +124,24 @@ button:focus-visible {
 .round-btn {
   position: fixed;
   z-index: 50;
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   border: 3px solid var(--ink);
-  border-radius: 18px;
+  border-radius: 14px;
   background: linear-gradient(#fffaf2, #ffe1bd);
   box-shadow: 0 4px 0 var(--ink);
   cursor: pointer;
 }
 
 .round-btn svg {
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
   fill: var(--ink);
 }
 
 .hud-btn {
-  top: calc(var(--safe-top) + 12px);
-  right: calc(var(--safe-right) + 12px);
+  top: calc(var(--safe-top) + 8px);
+  right: calc(var(--safe-right) + 10px);
 }
 
 .round-btn:active {

@@ -1007,7 +1007,7 @@
       g.fillStyle(0xffffff, 0.96).fillRoundedRect(-w / 2, -h / 2, w, h, 16 * U);
       g.lineStyle(3 * U, 0x3a2216, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 16 * U);
       // Up in the sky, under the HUD, so it never hides the road.
-      c.setPosition(this.W / 2, this.hudTop + (this.level ? 150 : 128) * U).setAlpha(0).setVisible(true);
+      c.setPosition(this.W / 2, this.hudTop + (this.level ? 136 : 122) * U).setAlpha(0).setVisible(true);
       this.tweens.add({ targets: c, alpha: 1, duration: 200 });
       this.tweens.add({ targets: c, alpha: 0, delay: 2400, duration: 300, onComplete: () => c.setVisible(false) });
     }
@@ -1132,7 +1132,7 @@
       this.speed = 0.5;
       this.tutGfx = this.add.graphics().setDepth(9600);
       const swipe = Save.data.settings.controls === "swipe";
-      this.tutText = this.add.text(this.W / 2, this.H * 0.47, swipe ? "Swipe to move" : "Tap a side to move", this.textStyle(32, "#3b1f0f"))
+      this.tutText = this.add.text(this.W / 2, this.hudTop + 96 * this.U, swipe ? "Swipe to move" : "Tap a side to move", this.textStyle(24, "#3b1f0f"))
         .setOrigin(0.5).setDepth(9601);
       this.drawTutorialHands(swipe);
     }
@@ -1141,16 +1141,13 @@
       const g = this.tutGfx;
       g.clear();
       const U = this.U;
-      const y = this.H * 0.62;
-      if (!swipe) {
-        g.fillStyle(0xffffff, 0.16).fillRect(0, this.horizonY, this.W / 2 - 2 * U, this.H - this.horizonY);
-        g.fillStyle(0xffffff, 0.16).fillRect(this.W / 2 + 2 * U, this.horizonY, this.W / 2, this.H - this.horizonY);
-      }
+      // Small arrows beside the cat, low on the screen, so the road ahead stays clear.
+      const y = this.playerY - 30 * U;
       g.fillStyle(0xffffff, 0.95);
       g.lineStyle(4 * U, 0x3a2216, 1);
-      [[this.W * 0.12, this.W * 0.22], [this.W * 0.88, this.W * 0.78]].forEach(([tip, back]) => {
-        g.fillTriangle(tip, y, back, y - 28 * U, back, y + 28 * U);
-        g.strokeTriangle(tip, y, back, y - 28 * U, back, y + 28 * U);
+      [[this.W * 0.06, this.W * 0.13], [this.W * 0.94, this.W * 0.87]].forEach(([tip, back]) => {
+        g.fillTriangle(tip, y, back, y - 20 * U, back, y + 20 * U);
+        g.strokeTriangle(tip, y, back, y - 20 * U, back, y + 20 * U);
       });
       this.tutGfx.setAlpha(1);
       this.tweens.add({ targets: [this.tutGfx], alpha: 0.4, duration: 600, yoyo: true, repeat: -1 });
@@ -1235,44 +1232,46 @@
 
     createHud() {
       const U = this.U;
-      const top = this.safeTop + 10 * U;
+      const top = this.safeTop + 8 * U;
       this.hudTop = top;
       const ink = 0x3a2216;
       const panel = this.add.graphics();
       // Score: centred pill.
-      const sw = 196 * U;
-      const sh = 60 * U;
+      const sw = 142 * U;
+      const sh = 44 * U;
       panel.fillStyle(0x3a2216, 0.22).fillRoundedRect(this.W / 2 - sw / 2, top + 4 * U, sw, sh, sh / 2);
       panel.fillStyle(0xfff8f0, 0.96).fillRoundedRect(this.W / 2 - sw / 2, top, sw, sh, sh / 2);
-      panel.lineStyle(3.5 * U, ink, 1).strokeRoundedRect(this.W / 2 - sw / 2, top, sw, sh, sh / 2);
+      panel.lineStyle(3 * U, ink, 1).strokeRoundedRect(this.W / 2 - sw / 2, top, sw, sh, sh / 2);
       // Fish: small pill on the left.
-      const fw = 104 * U;
-      const fh = 46 * U;
-      const fy = top + 7 * U;
+      const fw = 84 * U;
+      const fh = 36 * U;
+      const fy = top + 4 * U;
       panel.fillStyle(0x3a2216, 0.22).fillRoundedRect(10 * U, fy + 3 * U, fw, fh, fh / 2);
       panel.fillStyle(0xfff8f0, 0.96).fillRoundedRect(10 * U, fy, fw, fh, fh / 2);
-      panel.lineStyle(3 * U, ink, 1).strokeRoundedRect(10 * U, fy, fw, fh, fh / 2);
-      this.scoreText = this.add.text(this.W / 2, top + sh / 2 + 1 * U, "0", this.textStyle(38, "#3a2216", "#fff8f0")).setOrigin(0.5);
-      this.fishIcon = this.add.image(36 * U, fy + fh / 2, "fish").setOrigin(0.5);
-      this.fishIcon.setScale((34 * U) / this.fishIcon.width);
-      this.fishText = this.add.text(58 * U, fy + fh / 2 + 1 * U, "0", this.textStyle(26, "#c2410c", "#fff8f0")).setOrigin(0, 0.5);
+      panel.lineStyle(2.5 * U, ink, 1).strokeRoundedRect(10 * U, fy, fw, fh, fh / 2);
+      this.scoreText = this.add.text(this.W / 2, top + sh / 2 + 1 * U, "0", this.textStyle(28, "#3a2216", "#fff8f0")).setOrigin(0.5);
+      this.fishIcon = this.add.image(30 * U, fy + fh / 2, "fish").setOrigin(0.5);
+      this.fishIcon.setScale((26 * U) / this.fishIcon.width);
+      this.fishText = this.add.text(48 * U, fy + fh / 2 + 1 * U, "0", this.textStyle(20, "#c2410c", "#fff8f0")).setOrigin(0, 0.5);
       // Multiplier + combo pips under the score.
-      this.multText = this.add.text(this.W / 2 - 52 * U, top + sh + 18 * U, "x1", this.textStyle(24, "#2b8a3e")).setOrigin(0.5);
+      this.multText = this.add.text(this.W / 2 - 46 * U, top + sh + 13 * U, "x1", this.textStyle(17, "#2b8a3e")).setOrigin(0.5);
       this.pips = this.add.graphics();
       this.pawGfx = this.add.graphics();
       this.progressGfx = this.add.graphics();
       this.progressCat = this.add.image(0, 0, "player").setOrigin(0.5, 0.9);
-      this.progressCat.setScale((26 * U) / this.progressCat.width).setVisible(!!this.level);
+      this.progressCat.setScale((20 * U) / this.progressCat.width).setVisible(!!this.level);
       this.progressStar = this.add.image(0, 0, "star").setOrigin(0.5);
-      this.progressStar.setScale((22 * U) / this.progressStar.width).setVisible(!!this.level);
+      this.progressStar.setScale((16 * U) / this.progressStar.width).setVisible(!!this.level);
       this.powerGfx = this.add.graphics();
       this.powerIcons = ["box", "catnip", "zoomies"].map((k) => this.add.image(0, 0, k).setVisible(false));
-      this.bannerText = this.add.text(this.W / 2, this.H * 0.4, "", this.textStyle(46, "#c2410c")).setOrigin(0.5).setAlpha(0);
-      this.bannerSub = this.add.text(this.W / 2, this.H * 0.4 + 46 * U, "", this.textStyle(26, "#3a2216")).setOrigin(0.5).setAlpha(0);
+      // Banners sit in the sky, under the HUD, so they never cover the road.
+      const by = top + (this.level ? 104 : 90) * U;
+      this.bannerText = this.add.text(this.W / 2, by, "", this.textStyle(30, "#c2410c")).setOrigin(0.5).setAlpha(0);
+      this.bannerSub = this.add.text(this.W / 2, by + 30 * U, "", this.textStyle(19, "#3a2216")).setOrigin(0.5).setAlpha(0);
       this.hud = this.add.container(0, 0, [panel, this.scoreText, this.fishIcon, this.fishText, this.multText, this.pips, this.pawGfx,
         this.progressGfx, this.progressCat, this.progressStar, this.powerGfx, ...this.powerIcons, this.bannerText, this.bannerSub])
         .setDepth(10000).setVisible(false);
-      const tt = this.add.text(0, 0, "", { ...this.textStyle(20, "#3a2216"), strokeThickness: 0, shadow: {} }).setOrigin(0.5);
+      const tt = this.add.text(0, 0, "", { ...this.textStyle(16, "#3a2216"), strokeThickness: 0, shadow: {} }).setOrigin(0.5);
       this.thought = this.add.container(0, 0, [this.add.graphics(), tt]).setDepth(9900).setVisible(false);
       this.lastHud = {};
     }
@@ -1309,7 +1308,7 @@
       const score = Math.floor(this.score);
       if (this.lastHud.score !== score) {
         this.scoreText.setText(score.toLocaleString());
-        const maxW = 170 * U;
+        const maxW = 124 * U;
         this.scoreText.setScale(this.scoreText.width > maxW ? maxW / this.scoreText.width : 1);
         this.lastHud.score = score;
         if (!this.passedBest && score > Save.data.best && !this.tutorial && !this.level) {
@@ -1329,11 +1328,11 @@
         const g = this.pips;
         g.clear();
         const filled = this.multiplier >= 5 ? 5 : this.combo % 5;
-        const py = top + 78 * U;
+        const py = top + 57 * U;
         for (let i = 0; i < 5; i += 1) {
-          const px = this.W / 2 - 22 * U + i * 20 * U;
-          g.fillStyle(0x3a2216, 1).fillCircle(px, py, 7.5 * U);
-          g.fillStyle(i < filled ? 0x51cf66 : 0xfff8f0, 1).fillCircle(px, py, 5.5 * U);
+          const px = this.W / 2 - 22 * U + i * 15 * U;
+          g.fillStyle(0x3a2216, 1).fillCircle(px, py, 5.5 * U);
+          g.fillStyle(i < filled ? 0x51cf66 : 0xfff8f0, 1).fillCircle(px, py, 3.8 * U);
         }
       }
       if (this.lastHud.paws !== this.paws) {
@@ -1341,27 +1340,27 @@
         const g = this.pawGfx;
         g.clear();
         if (this.maxPaws > 1) {
-          for (let i = 0; i < this.maxPaws; i += 1) this.drawPaw(g, 26 * U + i * 30 * U, top + 82 * U, 11 * U, i < this.paws);
+          for (let i = 0; i < this.maxPaws; i += 1) this.drawPaw(g, 22 * U + i * 22 * U, top + 56 * U, 8 * U, i < this.paws);
         }
       }
 
       if (this.level) {
         const g = this.progressGfx;
         g.clear();
-        const pw = 230 * U;
+        const pw = 170 * U;
         const px = this.W / 2 - pw / 2;
-        const py = top + 104 * U;
+        const py = top + 72 * U;
         const p = Phaser.Math.Clamp(this.elapsed / this.level.len, 0, 1);
-        g.fillStyle(0x3a2216, 1).fillRoundedRect(px - 3 * U, py - 3 * U, pw + 6 * U, 16 * U, 8 * U);
-        g.fillStyle(0xfff8f0, 1).fillRoundedRect(px, py, pw, 10 * U, 5 * U);
-        if (p > 0.02) g.fillStyle(0xff922b, 1).fillRoundedRect(px, py, pw * p, 10 * U, 5 * U);
-        this.progressCat.setPosition(px + pw * p, py + 6 * U);
-        this.progressStar.setPosition(px + pw + 10 * U, py + 5 * U);
+        g.fillStyle(0x3a2216, 1).fillRoundedRect(px - 2 * U, py - 2 * U, pw + 4 * U, 11 * U, 5 * U);
+        g.fillStyle(0xfff8f0, 1).fillRoundedRect(px, py, pw, 7 * U, 3.5 * U);
+        if (p > 0.02) g.fillStyle(0xff922b, 1).fillRoundedRect(px, py, pw * p, 7 * U, 3.5 * U);
+        this.progressCat.setPosition(px + pw * p, py + 5 * U);
+        this.progressStar.setPosition(px + pw + 8 * U, py + 3.5 * U);
       }
 
       const g = this.powerGfx;
       g.clear();
-      let y = top + 128 * U;
+      let y = top + 84 * U;
       const timers = [[this.shieldUntil, 12, 0xf4a261], [this.magnetUntil, 8, 0x38b000], [this.zoomUntil, 5, 0x1c7ed6]];
       timers.forEach(([until, total, color], i) => {
         const left = until - this.elapsed;
@@ -1370,13 +1369,13 @@
           icon.setVisible(false);
           return;
         }
-        const cx = this.W - 34 * U;
-        const r = 20 * U;
+        const cx = this.W - 28 * U;
+        const r = 14 * U;
         icon.setVisible(true).setPosition(cx, y).setDisplaySize(r * 1.7, r * 1.7);
-        g.lineStyle(7 * U, 0x3a2216, 0.85).strokeCircle(cx, y, r);
-        g.lineStyle(4.5 * U, color, 1).beginPath()
+        g.lineStyle(5.5 * U, 0x3a2216, 0.85).strokeCircle(cx, y, r);
+        g.lineStyle(3.5 * U, color, 1).beginPath()
           .arc(cx, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Phaser.Math.Clamp(left / total, 0, 1), false).strokePath();
-        y += 52 * U;
+        y += 38 * U;
       });
     }
 
